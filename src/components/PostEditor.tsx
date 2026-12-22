@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/useAuth';
 import { getBasePath } from '../lib/useBasePath';
+import { generateSlug } from '../lib/slug';
 import MarkdownEditor from './MarkdownEditor';
 import ErrorBoundary from './ErrorBoundary';
 
 interface PostEditorProps {
-  postId?: string;
+  /** 'edit' loads the post named by `?id=` in the page URL. */
+  mode: 'new' | 'edit';
 }
 
 interface Post {
@@ -17,8 +19,9 @@ interface Post {
   published: boolean;
 }
 
-export default function PostEditor({ postId }: PostEditorProps) {
+export default function PostEditor({ mode }: PostEditorProps) {
   const { session } = useAuth();
+  const userId = session?.user?.id;
   const [post, setPost] = useState<Post>({
     id: '',
     title: '',
@@ -26,53 +29,62 @@ export default function PostEditor({ postId }: PostEditorProps) {
     content: '',
     published: false,
   });
-  const [loading, setLoading] = useState(!!postId && postId !== 'new');
+  const [loading, setLoading] = useState(mode === 'edit');
+  const [loadFailed, setLoadFailed] = useState(false);
+  // The slug follows the title until it is typed by hand or loaded with a post.
+  const [slugLocked, setSlugLocked] = useState(mode === 'edit');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
+  // Keyed on the user id, not the session: Supabase issues a new session object
+  // on every token refresh, and reloading then would discard unsaved edits.
   useEffect(() => {
-    if (!postId || postId === 'new' || !session) return;
+    if (mode !== 'edit' || !userId) return;
 
     const fetchPost = async () => {
       try {
+        const postId = new URLSearchParams(window.location.search).get('id');
+        if (!postId) {
+          setError('No post selected. Go back and choose a post to edit.');
+          setLoadFailed(true);
+          return;
+        }
+
         const { data, error: fetchError } = await supabase
           .from('posts')
           .select('*')
           .eq('id', postId)
-          .eq('author_id', session.user?.id)
+          .eq('author_id', userId)
           .single();
 
         if (fetchError) throw fetchError;
-        if (data) {
-          setPost(data);
-        }
+        setPost(data);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load post');
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchPost();
-  }, [postId, session]);
-
-  const generateSlug = (title: string) => {
-    return title
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-');
-  };
+  }, [mode, userId]);
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const title = e.target.value;
     setPost((prev) => ({
       ...prev,
       title,
-      slug: prev.slug || generateSlug(title),
+      slug: slugLocked ? prev.slug : generateSlug(title),
     }));
+  };
+
+  const handleSlugChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const slug = e.target.value;
+    // Clearing the field hands the slug back to the title.
+    setSlugLocked(slug !== '');
+    setPost((prev) => ({ ...prev, slug }));
   };
 
   const handleSave = async (publish: boolean = false) => {
@@ -86,7 +98,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
     setSuccess(false);
 
     try {
-      if (postId && postId !== 'new') {
+      if (post.id) {
         // Update existing post
         const { error: updateError } = await supabase
           .from('posts')
@@ -98,23 +110,31 @@ export default function PostEditor({ postId }: PostEditorProps) {
             published_at: publish ? new Date().toISOString() : null,
             updated_at: new Date().toISOString(),
           })
-          .eq('id', postId);
+          .eq('id', post.id);
 
         if (updateError) throw updateError;
       } else {
         // Create new post
-        const { error: createError } = await supabase.from('posts').insert([
-          {
-            title: post.title,
-            slug: post.slug,
-            content: post.content,
-            published: publish,
-            published_at: publish ? new Date().toISOString() : null,
-            author_id: session.user?.id,
-          },
-        ]);
+        const { data: created, error: createError } = await supabase
+          .from('posts')
+          .insert([
+            {
+              title: post.title,
+              slug: post.slug,
+              content: post.content,
+              published: publish,
+              published_at: publish ? new Date().toISOString() : null,
+              author_id: userId,
+            },
+          ])
+          .select('id')
+          .single();
 
         if (createError) throw createError;
+
+        // Later saves, and a page reload, must edit this row rather than add another.
+        setPost((prev) => ({ ...prev, id: created.id }));
+        window.history.replaceState(null, '', getBasePath(`/editor/edit/?id=${created.id}`));
       }
 
       setSuccess(true);
@@ -124,7 +144,12 @@ export default function PostEditor({ postId }: PostEditorProps) {
         }, 1500);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save post');
+      // 23505 is Postgres' unique violation; slug is the only unique field we send.
+      if ((err as { code?: string })?.code === '23505') {
+        setError('Another post already uses this slug. Choose a different one.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Failed to save post');
+      }
     } finally {
       setSaving(false);
     }
@@ -143,7 +168,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
       <div className="space-y-6">
         <div className="flex justify-between items-center mb-8">
           <h2 className="text-3xl font-bold text-white">
-            {postId && postId !== 'new' ? 'Edit Post' : 'Create New Post'}
+            {mode === 'edit' || post.id ? 'Edit Post' : 'Create New Post'}
           </h2>
           <a
             href={getBasePath('/editor')}
@@ -165,6 +190,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
         </div>
       )}
 
+      {!loadFailed && (
       <div className="bg-slate-800 border border-slate-700 rounded-lg p-6 space-y-6">
         {/* Title */}
         <div>
@@ -188,7 +214,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
           <input
             type="text"
             value={post.slug}
-            onChange={(e) => setPost({ ...post, slug: e.target.value })}
+            onChange={handleSlugChange}
             placeholder="post-slug"
             className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
           />
@@ -200,7 +226,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
         {/* Markdown Editor */}
         <MarkdownEditor
           value={post.content}
-          onChange={(content) => setPost({ ...post, content })}
+          onChange={(content) => setPost((prev) => ({ ...prev, content }))}
         />
 
         {/* Buttons */}
@@ -221,6 +247,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
           </button>
         </div>
       </div>
+      )}
     </div>
   </ErrorBoundary>
     );

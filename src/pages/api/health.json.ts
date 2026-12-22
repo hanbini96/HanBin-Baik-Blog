@@ -14,7 +14,7 @@ const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
 export async function GET() {
   try {
     // Initialize Supabase client
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabase = createClient(supabaseUrl, supabaseAnonKey);
     
     // Test Supabase connection
     const { error } = await supabase
