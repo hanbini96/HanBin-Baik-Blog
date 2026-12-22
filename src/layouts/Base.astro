@@ -29,7 +29,7 @@ const previewImage = new URL('/og.png', Astro.site).href;
 </script>
 
 <!DOCTYPE html>
-<html lang="en" class="h-full dark">
+<html lang="en" class="h-full">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -40,7 +40,37 @@ const previewImage = new URL('/og.png', Astro.site).href;
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#09090b" />
+    <meta name="theme-color" content="#fbf6ef" />
+    <script is:inline>
+      // Runs before first paint, so a night visitor never sees a flash of day.
+      // The visitor's choice wins; without one, the page follows the device.
+      (() => {
+        const device = matchMedia('(prefers-color-scheme: dark)');
+        const saved = () => {
+          try {
+            return localStorage.getItem('theme');
+          } catch {
+            return null; // storage blocked
+          }
+        };
+        const apply = (theme) => {
+          const night = theme ? theme === 'night' : device.matches;
+          document.documentElement.classList.toggle('dark', night);
+          document.querySelector('meta[name="theme-color"]').content = night ? '#0b1c33' : '#fbf6ef';
+        };
+        window.setTheme = (theme) => {
+          try {
+            localStorage.setItem('theme', theme);
+          } catch {
+            /* applies to this page only */
+          }
+          apply(theme);
+        };
+        device.addEventListener('change', () => apply(saved()));
+        apply(saved());
+      })();
+    </script>
+    <noscript><style>[data-theme-toggle] { display: none; }</style></noscript>
 
     <meta property="og:site_name" content="HanBin Marrero-Baik" />
     <meta property="og:type" content={type} />
@@ -55,9 +85,11 @@ const previewImage = new URL('/og.png', Astro.site).href;
     <slot name="head" />
   </head>
 
-  <body class="min-h-full bg-zinc-950 text-zinc-100">
+  <body class="min-h-full">
     <div class="min-h-screen flex flex-col">
-      <header class="border-b border-zinc-800">
+      {/* The Horizon "contact" line: day meets night. */}
+      <div class="h-1 bg-[linear-gradient(90deg,var(--sunset-orange)_50%,var(--horizon-teal)_50%)]" aria-hidden="true"></div>
+      <header class="border-b">
         <div class="max-w-3xl mx-auto px-4 py-4">
           <Nav />
         </div>
@@ -69,8 +101,8 @@ const previewImage = new URL('/og.png', Astro.site).href;
         </div>
       </main>
 
-      <footer class="border-t border-zinc-800">
-        <div class="max-w-3xl mx-auto px-4 py-4 text-xs text-zinc-400">
+      <footer class="border-t bg-surface-sunken">
+        <div class="max-w-3xl mx-auto px-4 py-4 text-xs text-ink-muted">
           © {new Date().getFullYear()} HanBin Marrero-Baik. All rights reserved.
         </div>
       </footer>

@@ -11,3 +11,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+interface Window {
+  /** Defined inline in Base.astro. */
+  setTheme(theme: 'day' | 'night'): void;
+}

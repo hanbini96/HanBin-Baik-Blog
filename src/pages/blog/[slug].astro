@@ -48,16 +48,16 @@ if (postError) {
   type="article"
 >
   <div class="mb-6">
-    <BaseLink href="blog/" class="text-sm text-zinc-400 hover:underline">
+    <BaseLink href="blog/" class="text-sm text-ink-muted hover:underline">
       ← Back to Blog
     </BaseLink>
   </div>
 
   {post ? (
     <>
-      <h1 class="text-3xl font-semibold">{post.title}</h1>
+      <h1 class="page-title">{post.title}</h1>
       {/* Converted from markdown and sanitized at build time */}
-      <article class="prose prose-zinc dark:prose-invert mt-6" set:html={renderMarkdown(post.content)} />
+      <article class="prose mt-6" set:html={renderMarkdown(post.content)} />
     </>
   ) : (
     <p>Post not found.</p>

@@ -62,7 +62,7 @@ export default function EditorPostList() {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <div className="text-slate-300">Loading posts...</div>
+        <div className="text-ink-muted">Loading posts...</div>
       </div>
     );
   }
@@ -71,27 +71,27 @@ export default function EditorPostList() {
     <ErrorBoundary>
       <div className="space-y-6">
         <div className="flex justify-between items-center mb-8">
-          <h2 className="text-3xl font-bold text-white">My Posts</h2>
+          <h2 className="text-heading">My Posts</h2>
           <a
             href={getBasePath('/editor/new')}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded text-white font-medium transition"
+            className="btn btn-primary"
           >
             + New Post
           </a>
         </div>
 
       {error && (
-        <div className="p-4 bg-red-900 border border-red-700 rounded text-red-100">
+        <div className="alert border-danger text-danger">
           {error}
         </div>
       )}
 
       {posts.length === 0 ? (
         <div className="text-center py-12">
-          <p className="text-slate-400 mb-4">No posts yet</p>
+          <p className="text-ink-muted mb-4">No posts yet</p>
           <a
             href={getBasePath('/editor/new')}
-            className="inline-block px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded text-white font-medium transition"
+            className="btn btn-primary"
           >
             Create your first post
           </a>
@@ -101,25 +101,25 @@ export default function EditorPostList() {
           {posts.map((post) => (
             <div
               key={post.id}
-              className="bg-slate-800 border border-slate-700 rounded-lg p-6 hover:border-slate-600 transition"
+              className="card p-6"
             >
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-lg font-semibold text-white truncate">
+                  <h3 className="text-title truncate">
                     {post.title}
                   </h3>
-                  <p className="text-slate-400 text-sm mt-1">{post.slug}</p>
+                  <p className="text-ink-muted text-sm mt-1">{post.slug}</p>
                   <div className="flex gap-2 mt-2 flex-wrap">
                     <span
-                      className={`px-3 py-1 rounded text-xs font-medium ${
+                      className={`badge ${
                         post.published
-                          ? 'bg-green-900 text-green-200'
-                          : 'bg-slate-700 text-slate-300'
+                          ? 'border-success text-success'
+                          : 'text-ink-muted'
                       }`}
                     >
                       {post.published ? 'Published' : 'Draft'}
                     </span>
-                    <span className="px-3 py-1 rounded text-xs font-medium bg-slate-700 text-slate-300">
+                    <span className="badge text-ink-muted">
                       {new Date(post.updated_at).toLocaleDateString()}
                     </span>
                   </div>
@@ -127,13 +127,13 @@ export default function EditorPostList() {
                 <div className="flex gap-2 flex-shrink-0">
                   <a
                     href={getBasePath(`/editor/edit/?id=${post.id}`)}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded text-white text-sm font-medium transition"
+                    className="btn btn-primary"
                   >
                     Edit
                   </a>
                   <button
                     onClick={() => handleDelete(post.id)}
-                    className="px-4 py-2 bg-red-900 hover:bg-red-800 rounded text-red-100 text-sm font-medium transition"
+                    className="btn btn-danger"
                   >
                     Delete
                   </button>

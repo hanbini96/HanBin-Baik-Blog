@@ -1,3 +1,120 @@
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Horizon: sunset orange (day) meets horizon teal (night).
+ * Use the semantic tokens in UI. The raw signature colours are for graphics only.
+ */
+@layer base {
+  :root {
+    /* Raw colours, the same in both themes */
+    --sunset-orange: #f26a1b;
+    --horizon-teal: #0f9a9a;
+
+    /* Day (sky) */
+    color-scheme: light;
+    --surface: #fbf6ef;
+    --surface-raised: #ffffff;
+    --surface-sunken: #f3eadf;
+    --border: #e2d6c7;
+    --ink: #14202e;
+    --ink-muted: #4f5e6e;
+    --primary: #0b6e73;
+    --on-primary: #ffffff;
+    --accent: #f26a1b;
+    --on-accent: #14202e;
+    --link: #1c4e8c;
+    --accent-text: #b8480e;
+    --teal-text: #0b6e73;
+    --focus: #1c4e8c;
+    --success: #2e7d4f;
+    --danger: #b9352a;
+  }
+
+  /* Night (ocean). Base.astro sets `dark` on <html> before first paint. */
+  :root.dark {
+    color-scheme: dark;
+    --surface: #0b1c33;
+    --surface-raised: #12284a;
+    --surface-sunken: #060f1e;
+    --border: #23395c;
+    --ink: #eef3f7;
+    --ink-muted: #a9b8c7;
+    --primary: #3fc1c0;
+    --on-primary: #0b1c33;
+    --on-accent: #0b1c33;
+    --link: #8ec5e8;
+    --accent-text: #ff9a5c;
+    --teal-text: #3fc1c0;
+    --focus: #8ec5e8;
+    --success: #5bc48a;
+    --danger: #ff7a6b;
+  }
+
+  body {
+    @apply bg-surface font-sans text-ink;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .page-title {
+    @apply text-heading sm:text-display-lg;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center rounded-lg border border-transparent px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-primary text-primary-on;
+  }
+  /* One hero action per page. */
+  .btn-accent {
+    @apply bg-accent text-accent-on;
+  }
+  .btn-primary:hover:not(:disabled),
+  .btn-accent:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .btn-outline {
+    @apply border-ink-muted text-ink hover:bg-surface-sunken;
+  }
+  .btn-danger {
+    @apply border-danger text-danger hover:bg-surface-sunken;
+  }
+
+  .card {
+    @apply rounded-lg border bg-surface-raised;
+  }
+
+  .field {
+    @apply rounded border border-ink-muted bg-surface-raised px-3 py-2 text-sm text-ink placeholder:text-ink-muted;
+  }
+
+  .badge {
+    @apply inline-block rounded-full border px-3 py-1 text-xs font-medium;
+  }
+
+  .alert {
+    @apply rounded-lg border bg-surface-raised p-4 text-sm;
+  }
+
+  .inline-link {
+    @apply text-link underline underline-offset-2 hover:no-underline;
+  }
+}

@@ -21,11 +21,11 @@ const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?ren
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
 const input =
-  'w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-zinc-400 focus:outline-none';
-const label = 'block text-sm font-medium text-zinc-200 mb-1';
+  'field w-full';
+const label = 'block text-sm font-medium mb-1';
 
 const ContactLink = () => (
-  <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+  <a className="inline-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
 );
 
 export default function IntakeForm() {
@@ -44,7 +44,7 @@ export default function IntakeForm() {
       if (!window.turnstile || !widgetRef.current || widgetId.current) return;
       widgetId.current = window.turnstile.render(widgetRef.current, {
         sitekey: TURNSTILE_SITE_KEY,
-        theme: 'dark',
+        theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
         callback: (t: string) => setToken(t),
         'expired-callback': () => setToken(''),
       });
@@ -131,9 +131,9 @@ export default function IntakeForm() {
 
   if (status === 'sent') {
     return (
-      <div className="rounded-lg border border-emerald-700/60 bg-emerald-950/40 p-6">
-        <h2 className="text-lg font-semibold text-emerald-200 mb-2">Thanks — request received.</h2>
-        <p className="text-sm text-zinc-300">
+      <div className="card border-success p-6">
+        <h2 className="text-title text-success mb-2">Thanks — request received.</h2>
+        <p className="text-sm text-ink-muted">
           {confirmationExpected && 'You should get a confirmation email in a few minutes (check spam if not). '}
           I reply to every request within one business day. Need to add something? Email <ContactLink />.
         </p>
@@ -184,10 +184,10 @@ export default function IntakeForm() {
             <label
               key={tool}
               className={
-                'cursor-pointer rounded-full border px-3 py-1 text-xs ' +
+                'cursor-pointer rounded-full border px-3 py-1 text-xs focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] ' +
                 (tools.includes(tool)
-                  ? 'border-zinc-300 bg-zinc-200 text-zinc-900'
-                  : 'border-zinc-700 text-zinc-300 hover:border-zinc-500')
+                  ? 'border-primary bg-primary text-primary-on'
+                  : 'border-ink-muted text-ink hover:bg-surface-sunken')
               }
             >
               <input
@@ -246,10 +246,10 @@ export default function IntakeForm() {
       <div>
         <label className={label} htmlFor="links">Links (specs, screenshots, docs)</label>
         <input id="links" name="links" maxLength={1000} placeholder="https://…" className={input} />
-        <p className="mt-1 text-xs text-zinc-400">Please don't share passwords or API keys here.</p>
+        <p className="mt-1 text-xs text-ink-muted">Please don't share passwords or API keys here.</p>
       </div>
 
-      <label className="flex items-start gap-2 text-sm text-zinc-300">
+      <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="consent" required className="mt-1" />
         <span>OK to contact me about this project. *</span>
       </label>
@@ -257,7 +257,7 @@ export default function IntakeForm() {
       {TURNSTILE_SITE_KEY && <div ref={widgetRef} />}
 
       {status === 'error' && (
-        <p className="text-sm text-red-400" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {message} You can also email me at <ContactLink />.
         </p>
       )}
@@ -265,12 +265,12 @@ export default function IntakeForm() {
       <button
         type="submit"
         disabled={status === 'sending'}
-        className="rounded-md bg-zinc-100 px-5 py-2 text-sm font-semibold text-zinc-900 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+        className="btn btn-accent px-5"
       >
         {status === 'sending' ? 'Sending…' : 'Send request'}
       </button>
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-ink-muted">
         Your details are stored only to respond to this request and are never shared. Email <ContactLink /> to have them deleted.
       </p>
     </form>

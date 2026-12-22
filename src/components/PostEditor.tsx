@@ -158,7 +158,7 @@ export default function PostEditor({ mode }: PostEditorProps) {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <div className="text-slate-300">Loading post...</div>
+        <div className="text-ink-muted">Loading post...</div>
       </div>
     );
   }
@@ -167,34 +167,34 @@ export default function PostEditor({ mode }: PostEditorProps) {
     <ErrorBoundary>
       <div className="space-y-6">
         <div className="flex justify-between items-center mb-8">
-          <h2 className="text-3xl font-bold text-white">
+          <h2 className="text-heading">
             {mode === 'edit' || post.id ? 'Edit Post' : 'Create New Post'}
           </h2>
           <a
             href={getBasePath('/editor')}
-            className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded text-white font-medium transition"
+            className="btn btn-outline"
           >
             ← Back
           </a>
         </div>
 
       {error && (
-        <div className="p-4 bg-red-900 border border-red-700 rounded text-red-100">
+        <div className="alert border-danger text-danger">
           {error}
         </div>
       )}
 
       {success && (
-        <div className="p-4 bg-green-900 border border-green-700 rounded text-green-100">
+        <div className="alert border-success text-success">
           Post saved successfully!
         </div>
       )}
 
       {!loadFailed && (
-      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6 space-y-6">
+      <div className="card p-6 space-y-6">
         {/* Title */}
         <div>
-          <label className="block text-sm font-medium text-slate-300 mb-2">
+          <label className="block text-sm font-medium mb-2">
             Title *
           </label>
           <input
@@ -202,13 +202,13 @@ export default function PostEditor({ mode }: PostEditorProps) {
             value={post.title}
             onChange={handleTitleChange}
             placeholder="Post title"
-            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+            className="field w-full"
           />
         </div>
 
         {/* Slug */}
         <div>
-          <label className="block text-sm font-medium text-slate-300 mb-2">
+          <label className="block text-sm font-medium mb-2">
             Slug *
           </label>
           <input
@@ -216,9 +216,9 @@ export default function PostEditor({ mode }: PostEditorProps) {
             value={post.slug}
             onChange={handleSlugChange}
             placeholder="post-slug"
-            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+            className="field w-full"
           />
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-muted mt-1">
             URL-friendly identifier for your post
           </p>
         </div>
@@ -230,18 +230,18 @@ export default function PostEditor({ mode }: PostEditorProps) {
         />
 
         {/* Buttons */}
-        <div className="flex gap-4 pt-6 border-t border-slate-700">
+        <div className="flex gap-4 pt-6 border-t">
           <button
             onClick={() => handleSave(false)}
             disabled={saving}
-            className="px-6 py-2 bg-slate-700 hover:bg-slate-600 disabled:bg-slate-700 disabled:cursor-not-allowed rounded text-white font-medium transition"
+            className="btn btn-outline px-6"
           >
             {saving ? 'Saving...' : 'Save as Draft'}
           </button>
           <button
             onClick={() => handleSave(true)}
             disabled={saving}
-            className="px-6 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-600 disabled:cursor-not-allowed rounded text-white font-medium transition"
+            className="btn btn-primary px-6"
           >
             {saving ? 'Publishing...' : 'Publish'}
           </button>

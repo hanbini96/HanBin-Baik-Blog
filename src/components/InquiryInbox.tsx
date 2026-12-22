@@ -129,10 +129,10 @@ export default function InquiryInbox() {
     }
   };
 
-  if (loading) return <p className="text-zinc-400">Loading inquiries…</p>;
-  if (error) return <p className="text-red-400" role="alert">{error}</p>;
+  if (loading) return <p className="text-ink-muted">Loading inquiries…</p>;
+  if (error) return <p className="text-danger" role="alert">{error}</p>;
   if (owner === false) {
-    return <p className="text-zinc-400">This account isn't authorized to view inquiries.</p>;
+    return <p className="text-ink-muted">This account isn't authorized to view inquiries.</p>;
   }
 
   const newCount = items.filter((i) => i.status === 'new').length;
@@ -141,12 +141,12 @@ export default function InquiryInbox() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">
-          Inbox {newCount > 0 && <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-900">{newCount} new</span>}
+          Inbox {newCount > 0 && <span className="ml-2 rounded-full bg-primary px-2 py-0.5 font-sans text-xs text-primary-on">{newCount} new</span>}
         </h1>
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm"
+          className="field"
           aria-label="Filter by status"
         >
           <option value="open">Open</option>
@@ -157,65 +157,65 @@ export default function InquiryInbox() {
         </select>
       </div>
 
-      {visible.length === 0 && <p className="text-zinc-400">No inquiries here yet.</p>}
+      {visible.length === 0 && <p className="text-ink-muted">No inquiries here yet.</p>}
 
-      <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+      <ul className="card divide-y divide-border overflow-hidden">
         {visible.map((q) => (
           <li key={q.id}>
             <button
               onClick={() => setSelectedId(q.id === selectedId ? null : q.id)}
-              className={'w-full px-4 py-3 text-left hover:bg-zinc-900 ' + (q.id === selectedId ? 'bg-zinc-900' : '')}
+              className={'w-full px-4 py-3 text-left hover:bg-surface-sunken ' + (q.id === selectedId ? 'bg-surface-sunken' : '')}
             >
               <div className="flex items-center justify-between gap-3">
-                <span className={'font-medium ' + (q.status === 'new' ? 'text-white' : 'text-zinc-300')}>
+                <span className={'font-medium ' + (q.status === 'new' ? 'text-ink' : 'text-ink-muted')}>
                   {q.name}{q.company ? ` · ${q.company}` : ''}
                 </span>
-                <span className="text-xs text-zinc-400">{fmt(q.created_at)}</span>
+                <span className="text-xs text-ink-muted">{fmt(q.created_at)}</span>
               </div>
-              <div className="mt-1 text-xs text-zinc-400">
+              <div className="mt-1 text-xs text-ink-muted">
                 {labelFor(PROJECT_TYPES, q.project_type)} · {labelFor(BUDGETS, q.budget)} · {labelFor(STATUSES, q.status)}
               </div>
             </button>
 
             {q.id === selectedId && selected && (
-              <div className="space-y-4 border-t border-zinc-800 bg-zinc-950 px-4 py-4 text-sm">
+              <div className="space-y-4 border-t px-4 py-4 text-sm">
                 <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[8rem_1fr]">
-                  <dt className="text-zinc-400">Email</dt>
-                  <dd><a className="underline" href={`mailto:${selected.email}`}>{selected.email}</a></dd>
-                  <dt className="text-zinc-400">Timeline</dt>
+                  <dt className="text-ink-muted">Email</dt>
+                  <dd><a className="inline-link" href={`mailto:${selected.email}`}>{selected.email}</a></dd>
+                  <dt className="text-ink-muted">Timeline</dt>
                   <dd>{labelFor(TIMELINES, selected.timeline)}</dd>
-                  <dt className="text-zinc-400">Source</dt>
+                  <dt className="text-ink-muted">Source</dt>
                   <dd>{labelFor(SOURCES, selected.source)}</dd>
-                  <dt className="text-zinc-400">Tools</dt>
+                  <dt className="text-ink-muted">Tools</dt>
                   <dd>{selected.tools.length ? selected.tools.join(', ') : '—'}</dd>
                   {selected.links && (
                     <>
-                      <dt className="text-zinc-400">Links</dt>
+                      <dt className="text-ink-muted">Links</dt>
                       <dd className="break-all">{selected.links}</dd>
                     </>
                   )}
                   {selected.replied_at && (
                     <>
-                      <dt className="text-zinc-400">Replied</dt>
+                      <dt className="text-ink-muted">Replied</dt>
                       <dd>{fmt(selected.replied_at)}</dd>
                     </>
                   )}
                 </dl>
 
                 <div>
-                  <h3 className="mb-1 font-semibold text-zinc-200">Problem</h3>
-                  <p className="whitespace-pre-wrap text-zinc-300">{selected.problem}</p>
+                  <h3 className="mb-1 font-semibold">Problem</h3>
+                  <p className="whitespace-pre-wrap">{selected.problem}</p>
                 </div>
                 <div>
-                  <h3 className="mb-1 font-semibold text-zinc-200">Desired outcome</h3>
-                  <p className="whitespace-pre-wrap text-zinc-300">{selected.outcome}</p>
+                  <h3 className="mb-1 font-semibold">Desired outcome</h3>
+                  <p className="whitespace-pre-wrap">{selected.outcome}</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <select
                     value={template}
                     onChange={(e) => setTemplate(e.target.value as TemplateKey)}
-                    className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5"
+                    className="field"
                     aria-label="Reply template"
                   >
                     {(Object.keys(TEMPLATES) as TemplateKey[]).map((k) => (
@@ -224,14 +224,14 @@ export default function InquiryInbox() {
                   </select>
                   <button
                     onClick={() => reply(selected)}
-                    className="rounded-md bg-zinc-100 px-4 py-1.5 font-semibold text-zinc-900 hover:bg-white"
+                    className="btn btn-primary"
                   >
                     Reply by email
                   </button>
                   <select
                     value={selected.status}
                     onChange={(e) => patch(selected.id, { status: e.target.value })}
-                    className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5"
+                    className="field"
                     aria-label="Status"
                   >
                     {STATUSES.map((s) => (
@@ -241,19 +241,19 @@ export default function InquiryInbox() {
                 </div>
 
                 <div>
-                  <label htmlFor="notes" className="mb-1 block font-semibold text-zinc-200">Notes</label>
+                  <label htmlFor="notes" className="mb-1 block font-semibold">Notes</label>
                   <textarea
                     id="notes"
                     rows={3}
                     maxLength={4000}
                     value={notesDraft}
                     onChange={(e) => setNotesDraft(e.target.value)}
-                    className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2"
+                    className="field w-full"
                   />
                   <button
                     onClick={() => patch(selected.id, { notes: notesDraft || null })}
                     disabled={notesDraft === (selected.notes ?? '')}
-                    className="mt-2 rounded-md border border-zinc-600 px-3 py-1 text-xs hover:bg-zinc-800 disabled:opacity-50"
+                    className="btn btn-outline mt-2 px-3 py-1 text-xs"
                   >
                     Save notes
                   </button>
