@@ -1,0 +1,6 @@
+# Private pages carry a noindex tag instead of a rule here: a blocked page
+# can't be read, so search engines would never see the tag.
+User-agent: *
+Allow: /
+
+Sitemap: https://hanbinbaik.dev/sitemap.xml

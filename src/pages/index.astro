@@ -1,9 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import BaseLink from '../components/BaseLink.astro';
+import { homeSchema } from '../lib/seo';
 ---
 
-<Base title="HanBin Marrero-Baik – Full-stack developer and project manager">
+<Base title="HanBin Marrero-Baik – Full-stack developer and project manager" schema={homeSchema(Astro.site!)}>
   <section class="space-y-4">
     <h1 class="text-display-lg sm:text-display-xl">
       Building sustainable systems as a developer and technologist.

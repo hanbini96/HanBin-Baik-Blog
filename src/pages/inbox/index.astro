@@ -4,8 +4,7 @@ import ProtectedLayout from '../../components/ProtectedLayout';
 import InquiryInbox from '../../components/InquiryInbox';
 ---
 
-<Base title="Inbox">
-  <meta name="robots" content="noindex, nofollow" slot="head" />
+<Base title="Inbox" noindex>
   <ProtectedLayout client:load>
     <InquiryInbox client:load />
   </ProtectedLayout>
