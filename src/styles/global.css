@@ -15,11 +15,6 @@
     /* Raw colours, the same in both themes */
     --sunset-orange: #f26a1b;
     --horizon-teal: #0f9a9a;
-    --sunset-red: #d2402f;
-    --morning-sky: #8ec5e8;
-    --ocean-blue: #1c4e8c;
-    --night-navy: #0b1c33;
-    --abyss: #060f1e;
 
     /* Day (sky) */
     color-scheme: light;
@@ -39,11 +34,6 @@
     --focus: #1c4e8c;
     --success: #2e7d4f;
     --danger: #b9352a;
-
-    /* Homepage art */
-    --art-sky: var(--morning-sky);
-    --art-dusk: var(--sunset-red);
-    --art-deep: var(--ocean-blue);
   }
 
   /* Night (ocean). Base.astro sets `dark` on <html> before first paint. */
@@ -64,10 +54,6 @@
     --focus: #8ec5e8;
     --success: #5bc48a;
     --danger: #ff7a6b;
-
-    --art-sky: var(--ocean-blue);
-    --art-dusk: var(--sunset-red);
-    --art-deep: var(--abyss);
   }
 
   body {
