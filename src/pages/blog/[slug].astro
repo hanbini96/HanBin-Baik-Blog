@@ -2,13 +2,14 @@
 import Base from '../../layouts/Base.astro';
 import BaseLink from '../../components/BaseLink.astro';
 import { supabase } from '../../lib/supabase';
-import { marked } from 'marked';
+import { renderMarkdown } from '../../lib/renderMarkdown';
 
 // 1. Tell Astro which slugs to build at *build time*
 export async function getStaticPaths() {
   const { data: posts, error } = await supabase
     .from('posts')
-    .select('slug');
+    .select('slug')
+    .eq('published', true);
 
   if (error) {
     throw error;
@@ -31,6 +32,7 @@ const { data: post, error: postError } = await supabase
   .from('posts')
   .select('*')
   .eq('slug', slug)
+  .eq('published', true)
   .single();
 
 if (postError) {
@@ -41,7 +43,7 @@ if (postError) {
 
 <Base title={post?.title ?? 'Post not found'}>
   <div class="mb-6">
-    <BaseLink href="blog/" class="text-sm text-zinc-500 hover:underline">
+    <BaseLink href="blog/" class="text-sm text-zinc-400 hover:underline">
       ← Back to Blog
     </BaseLink>
   </div>
@@ -49,13 +51,8 @@ if (postError) {
   {post ? (
     <>
       <h1 class="text-3xl font-semibold">{post.title}</h1>
-      {
-        // Convert markdown to HTML at build time
-        (() => {
-          const html = post.content ? marked.parse(post.content) : '';
-          return <article class="prose prose-zinc dark:prose-invert mt-6" set:html={html} />;
-        })()
-      }
+      {/* Converted from markdown and sanitized at build time */}
+      <article class="prose prose-zinc dark:prose-invert mt-6" set:html={renderMarkdown(post.content)} />
     </>
   ) : (
     <p>Post not found.</p>

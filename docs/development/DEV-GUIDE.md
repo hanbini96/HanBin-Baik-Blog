@@ -183,11 +183,13 @@ pnpm build
 #### `public.users`
 - Stores user profile information
 - Synced with Supabase Auth via trigger
-- Readable by everyone, editable by self
+- Public columns readable for authors of published content; `email` is not readable through the API
+- Profile editable only by the owner (`public.is_owner()`)
 
 #### `public.posts`
 - Blog posts with markdown content
 - Supports draft/published states
+- Only the owner (`public.app_owners`) can create, publish, edit or delete, or read drafts
 - View tracking and soft deletion
 
 #### `public.comments`
@@ -201,6 +203,8 @@ pnpm build
 - `v_published_posts`: Published posts with author info
 - `v_user_profile`: User profile data
 - `v_post_with_comments`: Posts with comment data
+
+Create every view `with (security_invoker = true)`; without it a view skips row level security.
 
 #### Functions
 - `generate_unique_slug()`: Creates URL-friendly slugs

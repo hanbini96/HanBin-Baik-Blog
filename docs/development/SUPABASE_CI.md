@@ -59,6 +59,21 @@ every plan.
 If production has an approval rule on the `production` environment, approve the
 `deploy` job when it pauses.
 
+## Access control
+
+Anyone can create an account, so being signed in grants nothing. Only emails in
+`public.app_owners` can write posts or read drafts.
+
+- `supabase/checks/access_control_test.sql` runs in CI and proves what a visitor,
+  a stranger with an account, and the owner can do. Extend it with every new table
+  or policy. Local databases only.
+- `supabase/checks/production_audit.sql` is a read-only query for the live
+  database's SQL Editor. It lists unknown accounts, posts not written by an owner,
+  and rules that differ from this repo.
+- Production dashboard, Authentication settings: new sign-ups off, email
+  confirmation on, anonymous sign-ins off. `supabase/config.toml` affects local
+  development only.
+
 ## Keep-alive
 
 Free projects pause after about a week without activity. The Pages workflow
