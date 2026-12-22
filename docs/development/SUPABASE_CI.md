@@ -19,7 +19,11 @@ works for everyone and can never write to production.
 | `SUPABASE_PROJECT_REF` | Project ref (the `<ref>` in `<ref>.supabase.co`) |
 | `PROD_DB_URL` | **Session pooler** string from Supabase → Connect → Session pooler, port **5432**, password URL-encoded: `postgresql://postgres.<ref>:<password>@aws-<n>-<region>.pooler.supabase.com:5432/postgres` |
 | `TURNSTILE_SECRET` | Cloudflare Turnstile secret (synced to Edge Function secrets on deploy) |
+| `GMAIL_RELAY_URL` | Apps Script relay web app `/exec` URL (optional; unset = no emails) |
+| `GMAIL_RELAY_SECRET` | Shared secret; must equal `RELAY_SECRET` in the script's properties |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `TURNSTILE_SITE_KEY` | Public values used by the Pages build |
+
+Apps Script deploy secrets (`CLASPRC_JSON`, `APPS_SCRIPT_ID`, `APPS_SCRIPT_DEPLOYMENT_ID`) are documented in `docs/development/APPS_SCRIPT_RELAY.md`.
 
 `STAGING_DB_URL` is no longer used and can be deleted.
 
@@ -58,6 +62,21 @@ every plan.
 
 If production has an approval rule on the `production` environment, approve the
 `deploy` job when it pauses.
+
+## Access control
+
+Anyone can create an account, so being signed in grants nothing. Only emails in
+`public.app_owners` can write posts or read drafts.
+
+- `supabase/checks/access_control_test.sql` runs in CI and proves what a visitor,
+  a stranger with an account, and the owner can do. Extend it with every new table
+  or policy. Local databases only.
+- `supabase/checks/production_audit.sql` is a read-only query for the live
+  database's SQL Editor. It lists unknown accounts, posts not written by an owner,
+  and rules that differ from this repo.
+- Production dashboard, Authentication settings: new sign-ups off, email
+  confirmation on, anonymous sign-ins off. `supabase/config.toml` affects local
+  development only.
 
 ## Keep-alive
 
