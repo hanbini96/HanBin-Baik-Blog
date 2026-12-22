@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import BaseLink from '../../components/BaseLink.astro';
 import { supabase } from '../../lib/supabase';
+import { excerpt } from '../../lib/excerpt';
 import { renderMarkdown } from '../../lib/renderMarkdown';
 
 // 1. Tell Astro which slugs to build at *build time*
@@ -41,7 +42,11 @@ if (postError) {
 }
 ---
 
-<Base title={post?.title ?? 'Post not found'}>
+<Base
+  title={post ? `${post.title} – HanBin Marrero-Baik` : 'Post not found'}
+  description={excerpt(post?.content) || undefined}
+  type="article"
+>
   <div class="mb-6">
     <BaseLink href="blog/" class="text-sm text-zinc-400 hover:underline">
       ← Back to Blog

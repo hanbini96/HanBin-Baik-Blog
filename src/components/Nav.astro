@@ -12,7 +12,8 @@ const links = [
 ];
 
 function isActive(match: string) {
-  return currentPath === match || currentPath.startsWith(match);
+  // Every path starts with '/', so Home only matches exactly.
+  return currentPath === match || (match !== '/' && currentPath.startsWith(match));
 }
 ---
 
