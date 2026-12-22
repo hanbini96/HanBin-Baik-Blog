@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProtectedLayout from '../../components/ProtectedLayout';
+import PostEditor from '../../components/PostEditor';
+---
+
+<Base title="Create Post">
+  <ProtectedLayout client:load>
+    <PostEditor mode="new" client:load />
+  </ProtectedLayout>
+</Base>

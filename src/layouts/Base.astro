@@ -4,9 +4,23 @@ import Nav from '../components/Nav.astro';
 
 export interface Props {
   title?: string;
+  /** Shown in search results and link previews. Keep it under about 160 characters. */
+  description?: string;
+  /** Open Graph type: 'article' for blog posts. */
+  type?: 'website' | 'article';
+  /** Keep the page out of search results. */
+  noindex?: boolean;
 }
 
-const { title = 'HanBin – Blog' } = Astro.props;
+const {
+  title = 'HanBin – Blog',
+  description = 'HanBin Marrero-Baik is a full-stack developer and project manager building reliable, maintainable systems, automations and integrations.',
+  type = 'website',
+  noindex = false,
+} = Astro.props;
+
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
+const previewImage = new URL('/og.png', Astro.site).href;
 ---
 
 <script>
@@ -15,11 +29,29 @@ const { title = 'HanBin – Blog' } = Astro.props;
 </script>
 
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="en" class="h-full dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonicalUrl} />}
+
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#09090b" />
+
+    <meta property="og:site_name" content="HanBin Marrero-Baik" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonicalUrl} />}
+    <meta property="og:image" content={previewImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="HanBin Marrero-Baik, full-stack developer and project manager" />
+    <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
   </head>
 

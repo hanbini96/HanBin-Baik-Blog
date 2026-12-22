@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 const { data: posts, error } = await supabase
   .from('posts')
   .select('slug, title, created_at')
+  .eq('published', true)
   .order('created_at', { ascending: false });
 
 if (error) {
@@ -13,7 +14,10 @@ if (error) {
 }
 ---
 
-<Base title="Blog">
+<Base
+  title="Blog – HanBin Marrero-Baik"
+  description="Notes by HanBin Marrero-Baik on shipping small, reliable software: the decisions, trade-offs and migrations along the way."
+>
   <h1 class="text-3xl font-semibold mb-6">Blog</h1>
 
   {posts?.length ? (

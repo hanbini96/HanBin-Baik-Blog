@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { CONTACT_EMAIL } from '../lib/contact';
 import { BUDGETS, PROJECT_TYPES, SOURCES, TIMELINES, TOOLS } from '../lib/inquiryOptions';
 
 // Project intake form (issue #146). Submits to the `submit-inquiry` Edge
@@ -23,9 +24,14 @@ const input =
   'w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-zinc-400 focus:outline-none';
 const label = 'block text-sm font-medium text-zinc-200 mb-1';
 
+const ContactLink = () => (
+  <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+);
+
 export default function IntakeForm() {
   const [status, setStatus] = useState<Status>('idle');
   const [message, setMessage] = useState('');
+  const [confirmationExpected, setConfirmationExpected] = useState(false);
   const [tools, setTools] = useState<string[]>([]);
   const [token, setToken] = useState('');
   const startedAt = useRef(Date.now());
@@ -93,10 +99,10 @@ export default function IntakeForm() {
       turnstileToken: token,
     };
 
-    const { error } = await supabase.functions.invoke('submit-inquiry', { body: payload });
+    const { data, error } = await supabase.functions.invoke('submit-inquiry', { body: payload });
 
     if (error) {
-      let detail = 'Something went wrong. Please try again, or email me directly.';
+      let detail = 'Something went wrong. Please try again.';
       try {
         const res = (error as { context?: Response }).context;
         const body = await res?.json();
@@ -106,7 +112,7 @@ export default function IntakeForm() {
         } else if (body?.error === 'captcha_failed') {
           detail = 'Verification failed. Please retry the check.';
         } else if (body?.error === 'origin_not_allowed') {
-          detail = 'This site is not yet allowed to submit requests. Please email me directly.';
+          detail = 'This site is not yet allowed to submit requests.';
         }
       } catch {
         /* keep generic message */
@@ -118,6 +124,8 @@ export default function IntakeForm() {
       return;
     }
 
+    // The function says whether email is configured, so we never promise one that can't arrive.
+    setConfirmationExpected(data?.confirmation === true);
     setStatus('sent');
   };
 
@@ -126,7 +134,8 @@ export default function IntakeForm() {
       <div className="rounded-lg border border-emerald-700/60 bg-emerald-950/40 p-6">
         <h2 className="text-lg font-semibold text-emerald-200 mb-2">Thanks — request received.</h2>
         <p className="text-sm text-zinc-300">
-          You'll get a confirmation email shortly. I reply to every request within one business day.
+          {confirmationExpected && 'You should get a confirmation email in a few minutes (check spam if not). '}
+          I reply to every request within one business day. Need to add something? Email <ContactLink />.
         </p>
       </div>
     );
@@ -247,7 +256,11 @@ export default function IntakeForm() {
 
       {TURNSTILE_SITE_KEY && <div ref={widgetRef} />}
 
-      {status === 'error' && <p className="text-sm text-red-400" role="alert">{message}</p>}
+      {status === 'error' && (
+        <p className="text-sm text-red-400" role="alert">
+          {message} You can also email me at <ContactLink />.
+        </p>
+      )}
 
       <button
         type="submit"
@@ -258,7 +271,7 @@ export default function IntakeForm() {
       </button>
 
       <p className="text-xs text-zinc-400">
-        Your details are stored only to respond to this request and are never shared. Email me to have them deleted.
+        Your details are stored only to respond to this request and are never shared. Email <ContactLink /> to have them deleted.
       </p>
     </form>
   );

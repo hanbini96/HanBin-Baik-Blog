@@ -71,49 +71,10 @@ The workflow uses the following configuration:
 
 ## 🔧 Technical Implementation
 
-### 1. Performance Monitoring Endpoints
+### 1. Measured Metrics Only
 
-#### Core Web Vitals Tracking
-Create a performance monitoring endpoint that tracks key metrics:
-
-```typescript
-// src/pages/api/performance.json.ts
-import { performance } from 'perf_hooks';
-
-export async function GET() {
-  const startTime = performance.now();
-  
-  // Simulate page load metrics
-  const metrics = {
-    timestamp: new Date().toISOString(),
-    service: 'hanbin-baik-blog',
-    version: '1.0.0',
-    performance: {
-      pageLoadTime: Math.round(Math.random() * 2000 + 500), // ms
-      firstContentfulPaint: Math.round(Math.random() * 1500 + 300), // ms
-      largestContentfulPaint: Math.round(Math.random() * 2500 + 800), // ms
-      cumulativeLayoutShift: (Math.random() * 0.1).toFixed(3), // CLS score
-      firstInputDelay: Math.round(Math.random() * 100 + 50), // ms
-      totalBlockingTime: Math.round(Math.random() * 300 + 100), // ms
-    },
-    system: {
-      memoryUsage: process.memoryUsage(),
-      uptime: process.uptime(),
-    }
-  };
-  
-  return new Response(
-    JSON.stringify(metrics, null, 2),
-    {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache'
-      }
-    }
-  );
-}
-```
+Metrics come from Lighthouse CI. The site has no metrics endpoint: it is static, so
+an endpoint could only serve values made up at build time.
 
 ### 2. Lighthouse CI Integration
 
@@ -246,29 +207,8 @@ jobs:
 
 ### 4. Historical Performance Tracking
 
-Create a system to track performance metrics over time:
-
-```bash
-# scripts/performance-tracker.sh
-#!/bin/bash
-
-# Performance metrics tracker
-# Collects and stores performance data historically
-
-PERF_DATA_DIR=".performance-history"
-mkdir -p "$PERF_DATA_DIR"
-
-# Get current metrics
-DATE=$(date +%Y-%m-%d_%H-%M-%S)
-METRICS=$(curl -s https://hanbinbaik.dev/api/performance.json)
-
-# Store metrics
-echo "$METRICS" > "$PERF_DATA_DIR/perf-$DATE.json"
-
-# Generate summary
-echo "Performance metrics collected at $DATE"
-echo "$METRICS" | jq '.performance'
-```
+`scripts/performance-tracker.sh` runs the Lighthouse CLI and stores each result in
+`.performance-history/`.
 
 ### 5. Performance Documentation
 
@@ -382,8 +322,8 @@ Create benchmark documentation structure:
 
 5. **Test locally**
    ```bash
-   pnpm run dev
-   curl http://localhost:4321/api/performance.json
+   pnpm build
+   npx @lhci/cli autorun
    ```
 
 ---

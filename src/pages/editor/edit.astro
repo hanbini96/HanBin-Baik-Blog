@@ -1,0 +1,13 @@
+---
+// One static page for every post: the id comes from ?id= in the browser, because
+// drafts are not visible to the build and so cannot get pages of their own.
+import Base from '../../layouts/Base.astro';
+import ProtectedLayout from '../../components/ProtectedLayout';
+import PostEditor from '../../components/PostEditor';
+---
+
+<Base title="Edit Post">
+  <ProtectedLayout client:load>
+    <PostEditor mode="edit" client:load />
+  </ProtectedLayout>
+</Base>
