@@ -4,6 +4,7 @@ import BaseLink from '../../components/BaseLink.astro';
 import { supabase } from '../../lib/supabase';
 import { excerpt } from '../../lib/excerpt';
 import { renderMarkdown } from '../../lib/renderMarkdown';
+import { postSchema } from '../../lib/seo';
 
 // 1. Tell Astro which slugs to build at *build time*
 export async function getStaticPaths() {
@@ -40,12 +41,15 @@ if (postError) {
   // You could log or report this if you want
   // console.error('Error loading post:', postError);
 }
+
+const description = excerpt(post?.content);
 ---
 
 <Base
   title={post ? `${post.title} – HanBin Marrero-Baik` : 'Post not found'}
-  description={excerpt(post?.content) || undefined}
+  description={description || undefined}
   type="article"
+  schema={post ? postSchema(Astro.site!, post, description) : undefined}
 >
   <div class="mb-6">
     <BaseLink href="blog/" class="text-sm text-ink-muted hover:underline">
@@ -56,6 +60,11 @@ if (postError) {
   {post ? (
     <>
       <h1 class="page-title">{post.title}</h1>
+      <p class="mt-2 text-sm text-ink-muted">
+        <time datetime={post.created_at}>
+          {new Date(post.created_at).toLocaleDateString('en-US', { dateStyle: 'long' })}
+        </time>
+      </p>
       {/* Converted from markdown and sanitized at build time */}
       <article class="prose mt-6" set:html={renderMarkdown(post.content)} />
     </>
