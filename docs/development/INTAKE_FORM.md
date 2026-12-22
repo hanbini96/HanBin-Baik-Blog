@@ -58,6 +58,14 @@ goal in plain words (`PROJECT_GOALS`), which is saved as one of the existing
    secret header. In n8n: verify header → HubSpot contact + deal → Google Sheet
    row → phone notification. Leave email to the relay so clients do not get two replies.
 
+## Booking calls
+
+The "Good fit" reply in `/inbox` offers a free 20-minute call. Create a booking page in
+Google Calendar on a computer (Create → Appointment schedule), then paste its link into
+"Booking link" under any open inquiry. The link is stored in that browser only, so add
+it once per device. Don't commit it: the repository is public, and a free Google account
+can't verify who books. Without a link, the reply asks for times instead.
+
 ## Local development
 
 ```bash
