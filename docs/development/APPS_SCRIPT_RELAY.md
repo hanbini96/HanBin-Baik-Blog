@@ -4,7 +4,8 @@ When someone submits `/hire`, the `submit-inquiry` Edge Function saves the row,
 then POSTs it to an Apps Script web app that sends two emails from your Gmail:
 
 - **Alert to you** (`NOTIFY_EMAIL`), reply-to = the submitter
-- **Confirmation to them**, reply-to = you
+- **Confirmation to them**, reply-to = you. It is a fixed message with nothing
+  the submitter typed, so the form can't be used to send text to strangers.
 
 Optionally, it logs each inquiry to a Google Sheet.
 
@@ -14,74 +15,99 @@ Optionally, it logs each inquiry to a Google Sheet.
 ```
 
 **Why not SMTP or Resend:** Supabase Edge Functions can't open SMTP ports 25/587.
-Apps Script sends from your Gmail with no DNS setup and no extra vendor. The free
-Gmail quota is 100 recipients/day (2 per inquiry). Emails are best-effort: a relay
-failure is logged but the inquiry is still saved.
+Apps Script sends from your Gmail with no DNS setup and no extra vendor. A consumer
+Gmail account can email 100 recipients/day (2 per inquiry). Emails are best-effort:
+a relay failure is logged but the inquiry is still saved.
 
-## Keys and where they live
+Until the two `GMAIL_RELAY_*` secrets are set, no email is sent and `/hire` does
+not promise one, so merging before setup is safe.
 
-| Name | Where | Value |
-| --- | --- | --- |
-| `RELAY_SECRET` | Apps Script → Project Settings → Script properties | Long random string (see below) |
-| `NOTIFY_EMAIL` | Script properties | Your inbox |
-| `SENDER_NAME` | Script properties (optional) | Display name, default `HanBin Marrero-Baik` |
-| `LEAD_SHEET_ID` | Script properties (optional) | Spreadsheet ID for a lead log |
-| `GMAIL_RELAY_SECRET` | GitHub Actions secret | **Same value** as `RELAY_SECRET` |
-| `GMAIL_RELAY_URL` | GitHub Actions secret | Web app URL ending in `/exec` |
-| `CLASPRC_JSON` | GitHub Actions secret | Contents of your `~/.clasprc.json` after `clasp login` |
-| `APPS_SCRIPT_ID` | GitHub Actions secret | Script ID (Project Settings → IDs) |
-| `APPS_SCRIPT_DEPLOYMENT_ID` | GitHub Actions secret | Web app deployment ID (`AKfy…`) |
+## Setup in the browser (required, ~10 min)
 
-`db.yml` copies `GMAIL_RELAY_URL` and `GMAIL_RELAY_SECRET` into Supabase function
-secrets on deploy. Script properties stay in Google and are never in the repo.
+Never paste the values below into chat, an issue or a pull request.
 
-Generate the shared secret:
+1. **Make the shared secret.** Run `openssl rand -hex 32` and keep the result in
+   your password manager. You use it in steps 4 and 6.
+2. **Create the script.** Sign in as the Gmail account that should send the mail,
+   open <https://script.new>, and name the project "Inquiry relay".
+3. **Add the code.**
+   - Replace everything in `Code.gs` with `apps-script/inquiry-relay/Code.js`.
+   - Project Settings (gear) → tick **Show "appsscript.json" manifest file in editor**.
+   - Back in the editor, replace `appsscript.json` with
+     `apps-script/inquiry-relay/appsscript.json`. Save both.
+4. **Add script properties.** Project Settings → Script properties:
 
-```bash
-openssl rand -hex 32
-```
+   | Property | Value |
+   | --- | --- |
+   | `RELAY_SECRET` | the secret from step 1 |
+   | `NOTIFY_EMAIL` | the inbox that should get alerts |
+   | `SENDER_NAME` | optional, default `HanBin Marrero-Baik` |
+   | `LEAD_SHEET_ID` | optional, ID from a Google Sheet's URL |
 
-## One-time setup (local, ~15 min)
+5. **Authorize and deploy.**
+   - In the editor choose `doGet` → **Run** → approve. Google may warn that the app
+     is unverified, because it is your own script: Advanced → Go to Inquiry relay.
+   - **Deploy → New deployment → Web app**, Execute as **Me**, Who has access
+     **Anyone** → Deploy. Copy the **Web app URL** ending in `/exec`.
+6. **Add two GitHub secrets.** Repo → Settings → Secrets and variables → Actions:
 
-1. **Enable the Apps Script API** for your Google account:
-   https://script.google.com/home/usersettings → toggle on.
-2. **Install clasp and log in:**
-   ```bash
-   npm install -g @google/clasp@3.4.1
-   clasp login            # browser opens; approve
-   cat ~/.clasprc.json    # → GitHub secret CLASPRC_JSON (whole file)
-   ```
-3. **Create the script project** from the repo:
-   ```bash
-   cd apps-script/inquiry-relay
-   clasp create-script --type standalone --title "hanbinbaik.dev inquiry relay" --rootDir .
-   clasp push --force
-   ```
-   `.clasp.json` now holds the script ID, which is your `APPS_SCRIPT_ID`. Don't commit it; it's gitignored.
-4. **Script properties:** `clasp open-script` → Project Settings → Script
-   properties → add `RELAY_SECRET` and `NOTIFY_EMAIL` (plus optional ones).
-5. **First deployment + authorization** (in the editor):
-   - Select `doGet` → **Run** once → approve the "send email as you" and Sheets
-     permissions. This is the one consent screen.
-   - **Deploy → New deployment → Web app**. Set Execute as **Me** and Who has access **Anyone**.
-   - Copy the **Web app URL** (`…/exec`) → `GMAIL_RELAY_URL`, and the
-     **Deployment ID** → `APPS_SCRIPT_DEPLOYMENT_ID`.
-6. **Add the GitHub secrets** in the table above.
-7. **Merge.** Then:
-   - `apps-script.yml` pushes the code and updates that same deployment, so the URL never changes.
-   - `db.yml` syncs the relay URL/secret into Supabase and redeploys `submit-inquiry`.
+   | Secret | Value |
+   | --- | --- |
+   | `GMAIL_RELAY_URL` | the `/exec` URL from step 5 |
+   | `GMAIL_RELAY_SECRET` | the secret from step 1 (same as `RELAY_SECRET`) |
 
-## Test
+7. **Deploy.** Merge the pull request, or if it is already merged, run Actions →
+   **Supabase DB** → Run workflow. `db.yml` copies both secrets into Supabase and
+   redeploys `submit-inquiry`.
 
-- `curl <GMAIL_RELAY_URL>` → `{"ok":true,"remainingQuota":…}`
-- Submit `/hire` → alert in your inbox, confirmation in the submitter's, and both in Gmail Sent.
-- No email? Check Supabase → Edge Functions → `submit-inquiry` logs for
-  `gmail relay failed`, and Apps Script → Executions for errors.
-  `unauthorized` means `RELAY_SECRET` ≠ `GMAIL_RELAY_SECRET`.
+To change the code later, paste the new version, then Deploy → **Manage
+deployments** → edit → **New version**. This keeps the same URL.
 
-## Notes
+## Test with one real inquiry
 
-- If `clasp` CI starts failing with an auth error, your refresh token was
-  revoked or expired. Run `clasp login` again and update `CLASPRC_JSON`.
-- Adding a new OAuth scope to `appsscript.json` needs one manual re-run in the
-  editor to approve it; CI can't click consent screens.
+1. Open the `/exec` URL in a private window. Expect `{"ok":true,"remainingQuota":…}`.
+   A Google sign-in page means access is not set to **Anyone**.
+2. On <https://hanbinbaik.dev/hire/>, submit the form using an email address you can
+   open that is **not** `NOTIFY_EMAIL`. Take more than 3 seconds; faster submits
+   are treated as bots and silently dropped.
+3. Check each result:
+   - The page says the request was received and mentions a confirmation email.
+   - The alert reaches `NOTIFY_EMAIL`, and Reply is addressed to the test address.
+   - The confirmation reaches the test address (check spam), and Reply is addressed to you.
+   - The inquiry is listed at <https://hanbinbaik.dev/inbox/>. Mark it as spam to
+     keep it out of your real leads.
+
+If an email is missing, check Supabase → Edge Functions → `submit-inquiry` → Logs:
+
+| Log | Meaning |
+| --- | --- |
+| `GMAIL_RELAY_URL/SECRET not set` | Step 6 or 7 is not done |
+| `unauthorized` | `RELAY_SECRET` and `GMAIL_RELAY_SECRET` differ |
+| `partial_failure` | One email failed; the log names which one and why |
+
+Apps Script → Executions shows the same errors from Google's side.
+
+## Optional: deploy code changes with clasp from CI
+
+Skip this unless you change `Code.js` often. It needs a Google login token stored
+in GitHub (`CLASPRC_JSON`) that can manage your scripts and Google Cloud projects,
+which is far more access than the relay itself needs. With none of these secrets
+set, the deploy steps in `apps-script.yml` are skipped.
+
+1. Turn on the Apps Script API: <https://script.google.com/home/usersettings>.
+2. Run `npm install -g @google/clasp@3.4.1`, then `clasp login`.
+3. Add these GitHub secrets:
+
+   | Secret | Value |
+   | --- | --- |
+   | `CLASPRC_JSON` | whole contents of `~/.clasprc.json` |
+   | `APPS_SCRIPT_ID` | Project Settings → IDs → Script ID |
+   | `APPS_SCRIPT_DEPLOYMENT_ID` | Deploy → Manage deployments → Deployment ID (`AKfy…`) |
+
+After that, merging a change under `apps-script/` pushes the code and updates the
+same deployment, so the URL never changes. Don't use `clasp create-script` in this
+folder: it overwrites `appsscript.json` with Google's default.
+
+If CI starts failing with an auth error, run `clasp login` again and update
+`CLASPRC_JSON`. Adding an OAuth scope to `appsscript.json` needs one manual run in
+the editor to approve it.

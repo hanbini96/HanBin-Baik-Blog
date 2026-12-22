@@ -21,9 +21,9 @@ works for everyone and can never write to production.
 | `TURNSTILE_SECRET` | Cloudflare Turnstile secret (synced to Edge Function secrets on deploy) |
 | `GMAIL_RELAY_URL` | Apps Script relay web app `/exec` URL (optional; unset = no emails) |
 | `GMAIL_RELAY_SECRET` | Shared secret; must equal `RELAY_SECRET` in the script's properties |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `TURNSTILE_SITE_KEY` | Public values used by the Pages build |
 
 Apps Script deploy secrets (`CLASPRC_JSON`, `APPS_SCRIPT_ID`, `APPS_SCRIPT_DEPLOYMENT_ID`) are documented in `docs/development/APPS_SCRIPT_RELAY.md`.
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `TURNSTILE_SITE_KEY` | Public values used by the Pages build |
 
 `STAGING_DB_URL` is no longer used and can be deleted.
 

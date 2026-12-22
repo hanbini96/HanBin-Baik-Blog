@@ -22,6 +22,11 @@ export type InquiryPayload = {
   source: string;
 };
 
+/** True when both relay secrets are set, i.e. a confirmation email will be attempted. */
+export function relayConfigured(): boolean {
+  return Boolean(Deno.env.get('GMAIL_RELAY_URL') && Deno.env.get('GMAIL_RELAY_SECRET'));
+}
+
 export async function relayInquiryEmails(inquiry: InquiryPayload): Promise<void> {
   const url = Deno.env.get('GMAIL_RELAY_URL');
   const secret = Deno.env.get('GMAIL_RELAY_SECRET');
@@ -36,17 +41,17 @@ export async function relayInquiryEmails(inquiry: InquiryPayload): Promise<void>
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ secret, inquiry }),
       redirect: 'follow',
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(30000),
     });
     const text = await res.text();
-    let out: { ok?: boolean; error?: string } = {};
+    let out: { ok?: boolean; error?: string; results?: Record<string, string> } = {};
     try {
       out = JSON.parse(text);
     } catch {
       /* Apps Script returned HTML (e.g. auth page or error) */
     }
     if (!res.ok || out.ok !== true) {
-      console.error('gmail relay failed', res.status, out.error ?? text.slice(0, 300));
+      console.error('gmail relay failed', res.status, out.error ?? text.slice(0, 300), out.results ?? '');
     }
   } catch (err) {
     console.error('gmail relay error', err instanceof Error ? err.message : err);

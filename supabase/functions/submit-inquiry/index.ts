@@ -5,11 +5,15 @@
 // Secrets (supabase secrets set ...):
 //   TURNSTILE_SECRET   Cloudflare Turnstile secret key (required in prod)
 //   ALLOWED_ORIGINS    comma-separated, default hanbinbaik.dev (+www) and hanbini96.github.io
+//   GMAIL_RELAY_URL, GMAIL_RELAY_SECRET   inquiry emails, see relay.ts (optional)
 //   TURNSTILE_DISABLED "true" only for local dev
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected by Supabase.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { relayInquiryEmails } from './relay.ts';
+import { relayConfigured, relayInquiryEmails } from './relay.ts';
+
+// Provided by the Supabase Edge runtime.
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://hanbinbaik.dev,https://www.hanbinbaik.dev,https://hanbini96.github.io')
   .split(',')
@@ -74,7 +78,7 @@ export function validate(body: Record<string, unknown>): { ok: true; data: Field
   const links = str(body.links, 1000);
 
   if (typeof name !== 'string') errors.push('name');
-  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('email');
+  if (typeof email !== 'string' || !/^[^\s@,;:<>()"\\]+@[^\s@,;:<>()"\\]+\.[^\s@,;:<>()"\\]+$/.test(email)) errors.push('email');
   if (company === INVALID) errors.push('company');
   if (typeof problem !== 'string') errors.push('problem');
   if (typeof outcome !== 'string') errors.push('outcome');
@@ -141,7 +145,7 @@ Deno.serve(async (req) => {
   const startedAt = Number(body.startedAt);
   if ((typeof body.website === 'string' && body.website.length > 0) ||
       !Number.isFinite(startedAt) || Date.now() - startedAt < MIN_FILL_MS) {
-    return json({ ok: true }, 200, origin);
+    return json({ ok: true, confirmation: relayConfigured() }, 200, origin);
   }
 
   const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null;
@@ -168,7 +172,8 @@ Deno.serve(async (req) => {
     return json({ error: 'server_error' }, 500, origin);
   }
 
-  // Saved: emails are best-effort and never fail the submission.
-  await relayInquiryEmails(result.data);
-  return json({ ok: true }, 200, origin);
+  // Saved: emails are best-effort. Send them after responding so a slow relay
+  // never keeps the visitor waiting or fails the submission.
+  EdgeRuntime.waitUntil(relayInquiryEmails(result.data));
+  return json({ ok: true, confirmation: relayConfigured() }, 200, origin);
 });

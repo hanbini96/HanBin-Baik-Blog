@@ -40,10 +40,11 @@ owner. RLS checks `public.is_owner()`, which matches the JWT email against
 5. **Edge Function:** add repo secret `TURNSTILE_SECRET`. On merge, `db.yml`
    syncs it plus `ALLOWED_ORIGINS` into function secrets and deploys
    `submit-inquiry`. Keep the default JWT verification on; the form sends the anon key.
-6. **Notifications (optional, recommended):** Supabase → Database → Webhooks →
+6. **Emails:** alert and confirmation emails are set up in `APPS_SCRIPT_RELAY.md`.
+7. **n8n (optional):** Supabase → Database → Webhooks →
    new webhook on `public.inquiries` INSERT → POST to your n8n webhook URL with a
    secret header. In n8n: verify header → HubSpot contact + deal → Google Sheet
-   row → email/phone notification → auto-reply to the client.
+   row → phone notification. Leave email to the relay so clients do not get two replies.
 
 ## Local development
 
