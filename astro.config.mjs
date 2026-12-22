@@ -1,5 +1,4 @@
 import { defineConfig } from 'astro/config';
-import tailwind from '@astrojs/tailwind';
 import react from '@astrojs/react';
 
 // Astro configuration for a static site hosted on GitHub Pages with the
@@ -12,7 +11,7 @@ export default defineConfig({
       theme: 'github-dark'
     }
   },
-  integrations: [react(), tailwind()],
+  integrations: [react()],
   vite: {
     build: {
       rollupOptions: {
