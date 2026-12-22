@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 const { data: posts, error } = await supabase
   .from('posts')
   .select('slug, title, created_at')
+  .eq('published', true)
   .order('created_at', { ascending: false });
 
 if (error) {
