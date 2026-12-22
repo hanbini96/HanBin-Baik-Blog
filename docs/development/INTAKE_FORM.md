@@ -25,6 +25,18 @@ anon insert policy would let bots bypass the captcha.
 owner. RLS checks `public.is_owner()`, which matches the JWT email against
 `public.app_owners`.
 
+## Questions
+
+The form asks about the project, not the technology (issue #166). Visitors pick a
+goal in plain words (`PROJECT_GOALS`), which is saved as one of the existing
+`project_type` values. Tools and technical requirements appear only after "Yes" to
+"Do you already have tools or technical requirements?".
+
+- Requirements have no column of their own: `src/lib/intake.ts` adds them to the end
+  of `outcome`, under "Technical requirements:".
+- Unanswered budget, timeline and source are saved as `not_sure`, `flexible` and `other`.
+- `apps_script` is no longer offered, but stays valid for older inquiries.
+
 ## One-time setup
 
 1. **Turnstile:** create a widget at Cloudflare → Turnstile for
@@ -70,6 +82,6 @@ pnpm dev                              # leave PUBLIC_TURNSTILE_SITE_KEY empty
 ## Changing options
 
 Option values live in three places and must match:
-`src/lib/inquiryOptions.ts`, the CHECK constraints in `20261116000000_inquiries.sql`, and the
+`src/lib/inquiryOptions.ts` (both `PROJECT_TYPES` and `PROJECT_GOALS` for project types), the CHECK constraints in `20261116000000_inquiries.sql`, and the
 arrays in `supabase/functions/submit-inquiry/index.ts`. Add a new migration that
 alters the constraint when adding a value.
