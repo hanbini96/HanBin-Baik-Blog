@@ -63,6 +63,11 @@ jobs:
             end \$\$;"
           psql "$LOCAL_DB" -c "select version, name from supabase_migrations.schema_migrations order by version;"
 
+      - name: Test access control (stranger vs owner)
+        env:
+          LOCAL_DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -f supabase/checks/access_control_test.sql
+
       - name: Lint database functions
         run: supabase db lint --local --level error --fail-on error
 
