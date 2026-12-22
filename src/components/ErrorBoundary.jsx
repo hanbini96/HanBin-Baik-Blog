@@ -48,18 +48,18 @@ class ErrorBoundary extends Component {
     if (this.state.hasError) {
       // Fallback UI when an error occurs
       return (
-        <div className="error-boundary bg-red-900/20 border border-red-700 rounded-lg p-4 mt-4">
-          <h3 className="font-medium text-red-300 mb-2">Something went wrong</h3>
-          <p className="text-red-200 text-sm mb-3">We're experiencing technical difficulties with this component.</p>
+        <div className="error-boundary alert border-danger mt-4">
+          <h3 className="font-medium text-danger mb-2">Something went wrong</h3>
+          <p className="mb-3">We're experiencing technical difficulties with this component.</p>
           <button
-            className="px-3 py-1 bg-red-700 text-white rounded hover:bg-red-600 transition-colors"
+            className="btn btn-danger px-3 py-1"
             onClick={() => window.location.reload()}
           >
             Reload Page
           </button>
-          <details className="mt-3 text-xs text-red-300">
+          <details className="mt-3 text-xs text-ink-muted">
             <summary className="cursor-pointer">Technical Details</summary>
-            <pre className="mt-2 p-2 bg-red-800/30 rounded overflow-auto">
+            <pre className="mt-2 p-2 bg-surface-sunken rounded overflow-auto">
               {this.state.error?.message || 'No error message available'}
             </pre>
           </details>

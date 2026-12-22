@@ -31,13 +31,13 @@ export default function AuthPanel() {
         ) : (
           <div className="flex gap-2">
             <input
-              className="border px-2 py-1"
+              className="field"
               type="email"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-            <button className="px-3 py-1 border" onClick={login}>
+            <button className="btn btn-primary" onClick={login}>
               Send Link
             </button>
           </div>

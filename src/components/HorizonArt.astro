@@ -1,0 +1,25 @@
+---
+// The Horizon motif: sky above, sea below, the sun on the line between them.
+// Decorative. Colours come from the --art-* tokens and change with the theme.
+const wave = (x: number, y: number, arcs: number) => `M${x} ${y}` + ' a16 16 0 0 1 32 0'.repeat(arcs);
+
+// Drawn once per breakpoint, so blocks keep their shape instead of being cropped.
+const sizes = [
+  { class: 'sm:hidden', width: 358, sky: 224, sea: 160, sun: 48 },
+  { class: 'hidden sm:block', width: 736, sky: 448, sea: 336, sun: 96 },
+];
+---
+
+{sizes.map(({ class: visibility, width, sky, sea, sun }) => (
+  <svg class:list={['h-auto w-full', visibility]} viewBox={`0 0 ${width} 176`} aria-hidden="true">
+    <rect width={sky} height="80" rx="16" fill="var(--art-sky)" />
+    <rect x={sky + 16} width={width - sky - 16} height="80" rx="16" fill="var(--art-dusk)" />
+    <path d={`M${sun} 80 a64 64 0 0 1 128 0 Z`} fill="var(--sunset-orange)" />
+    <rect y="96" width={sea} height="80" rx="16" fill="var(--horizon-teal)" />
+    <rect x={sea + 16} y="96" width={width - sea - 16} height="80" rx="16" fill="var(--art-deep)" />
+    <g fill="none" stroke="var(--surface)" stroke-width="4" stroke-linecap="round">
+      <path d={wave(0, 132, Math.ceil(width / 32))} />
+      <path d={wave(-16, 160, Math.ceil(width / 32) + 1)} />
+    </g>
+  </svg>
+))}

@@ -33,10 +33,10 @@ export default function BlogList() {
       <ul className="mt-4 space-y-2">
         {posts.map((p) => (
           <li key={p.id}>
-            <a className="underline" href={`/blog/${p.slug}`}>
+            <a className="inline-link" href={`/blog/${p.slug}`}>
               {p.title}
             </a>{' '}
-            <span className="text-sm text-zinc-400">
+            <span className="text-sm text-ink-muted">
               — {new Date(p.created_at).toLocaleDateString()}
             </span>
           </li>

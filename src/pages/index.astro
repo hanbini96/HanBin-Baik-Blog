@@ -1,15 +1,18 @@
 ---
 import Base from '../layouts/Base.astro';
 import BaseLink from '../components/BaseLink.astro';
+import HorizonArt from '../components/HorizonArt.astro';
 ---
 
 <Base title="HanBin Marrero-Baik – Full-stack developer and project manager">
-  <section class="space-y-4">
-    <h1 class="text-3xl sm:text-4xl font-semibold">
+  <HorizonArt />
+
+  <section class="mt-8 space-y-4">
+    <h1 class="text-display-lg sm:text-display-xl">
       Building sustainable systems as a developer and technologist.
     </h1>
 
-    <p class="text-zinc-300">
+    <p class="text-ink-muted">
       I'm HanBin, a full-stack developer and project manager currently exploring
       how to build reliable, maintainable systems with Astro, Supabase, and
       GitHub Actions—while balancing deep technical learning with real-world delivery.
@@ -18,28 +21,28 @@ import BaseLink from '../components/BaseLink.astro';
     <div class="flex flex-wrap gap-3 pt-2">
       <BaseLink
         href="hire/"
-        class="inline-flex items-center px-4 py-2 rounded-md bg-zinc-100 text-sm font-semibold text-zinc-900 hover:bg-white"
+        class="btn btn-accent"
       >
         Hire me
       </BaseLink>
       <BaseLink
         href="blog/"
-        class="inline-flex items-center px-4 py-2 rounded-md border border-zinc-700 text-sm hover:bg-zinc-800"
+        class="btn btn-outline"
       >
         Read the blog
       </BaseLink>
       <BaseLink
         href="about/"
-        class="inline-flex items-center px-4 py-2 rounded-md text-sm text-zinc-300 hover:underline"
+        class="inline-link py-2 text-sm font-semibold"
       >
         Learn more about me
       </BaseLink>
     </div>
   </section>
 
-  <section class="mt-10 space-y-3">
-    <h2 class="text-lg font-semibold">Current focus</h2>
-    <ul class="list-disc list-inside text-zinc-300 text-sm space-y-1">
+  <section class="mt-16 space-y-3">
+    <h2 class="text-title">Current focus</h2>
+    <ul class="list-disc pl-5 marker:text-teal text-ink-muted text-sm space-y-1">
       <li>Stabilizing my Astro + Supabase blog deployment pipeline.</li>
       <li>Improving responsive design and developer experience.</li>
       <li>Planning a migration toward a fully dynamic, auth-enabled blog.</li>

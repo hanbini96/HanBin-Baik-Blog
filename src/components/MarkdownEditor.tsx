@@ -31,21 +31,21 @@ export default function MarkdownEditor({
     <ErrorBoundary>
       <div className="space-y-4">
         <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-semibold text-white">Content</h3>
+          <h3 className="text-title">Content</h3>
           <div className="flex gap-2">
             <button
               onClick={() => setShowPreview(!showPreview)}
-              className="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded text-white text-sm transition hidden sm:inline-block"
+              className="btn btn-outline hidden px-3 py-1 sm:inline-flex"
             >
               {showPreview ? 'Hide Preview' : 'Show Preview'}
             </button>
           </div>
         </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 h-96">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-h-96">
         {/* Editor */}
         <div className="flex flex-col">
-          <label className="text-xs font-medium text-slate-400 mb-2">
+          <label className="text-xs font-medium text-ink-muted mb-2">
             Markdown
           </label>
           <textarea
@@ -53,17 +53,17 @@ export default function MarkdownEditor({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded font-mono text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 overflow-hidden"
+            className="field w-full grow overflow-hidden px-4 py-3 font-mono"
           />
         </div>
 
         {/* Preview */}
         {showPreview && (
           <div className="hidden sm:flex flex-col">
-            <label className="text-xs font-medium text-slate-400 mb-2">
+            <label className="text-xs font-medium text-ink-muted mb-2">
               Preview
             </label>
-            <div className="px-4 py-3 bg-slate-800 border border-slate-600 rounded overflow-auto prose prose-invert prose-sm max-w-none">
+            <div className="prose prose-sm max-w-none overflow-auto rounded border bg-surface px-4 py-3">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>
                 {value || 'Preview will appear here...'}
               </ReactMarkdown>
@@ -74,10 +74,10 @@ export default function MarkdownEditor({
 
       {/* Mobile Preview */}
       <div className="sm:hidden">
-        <label className="text-xs font-medium text-slate-400 mb-2 block">
+        <label className="text-xs font-medium text-ink-muted mb-2 block">
           Preview
         </label>
-        <div className="px-4 py-3 bg-slate-800 border border-slate-600 rounded overflow-auto prose prose-invert prose-sm max-w-none">
+        <div className="prose prose-sm max-w-none overflow-auto rounded border bg-surface px-4 py-3">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
             {value || 'Preview will appear here...'}
           </ReactMarkdown>
