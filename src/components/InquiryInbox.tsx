@@ -9,6 +9,8 @@ import {
   TIMELINES,
   labelFor,
 } from '../lib/inquiryOptions';
+import { TEMPLATES, isBookingLink, replyMailto } from '../lib/inquiryReplies';
+import type { TemplateKey } from '../lib/inquiryReplies';
 
 // Owner inbox for project inquiries (issue #146). Rendered inside
 // ProtectedLayout; RLS (public.is_owner()) decides what is visible.
@@ -32,34 +34,8 @@ interface Inquiry {
   created_at: string;
 }
 
-const projectPhrase = (type: string) => PROJECT_TYPES.find((t) => t.value === type)?.phrase ?? 'project';
-
-const TEMPLATES = {
-  good_fit: {
-    label: 'Good fit → book a call',
-    body: (q: Inquiry) =>
-      `Hi ${q.name},\n\nThanks for reaching out about your ${projectPhrase(q.project_type)}. ` +
-      `From what you described, this is a good fit for what I do.\n\n` +
-      `Could we do a 20-minute scoping call this week? Reply with a couple of times that work and I'll send an invite.\n\n` +
-      `Best,\nHanBin`,
-  },
-  need_info: {
-    label: 'Need more info',
-    body: (q: Inquiry) =>
-      `Hi ${q.name},\n\nThanks for the details on your project. A few questions so I can scope it accurately:\n\n` +
-      `1. How do you handle this today, and which apps or accounts are involved, if any?\n2. Roughly how often does it come up, and how many people would use the result?\n3. Who would look after it once it's finished?\n\n` +
-      `Best,\nHanBin`,
-  },
-  not_fit: {
-    label: 'Not a fit → refer',
-    body: (q: Inquiry) =>
-      `Hi ${q.name},\n\nThank you for considering me. This project is outside what I can take on right now, ` +
-      `so I don't want to slow you down. I'd suggest looking for a specialist in this area, and I'm happy to point you to someone if helpful.\n\n` +
-      `Best of luck,\nHanBin`,
-  },
-} as const;
-
-type TemplateKey = keyof typeof TEMPLATES;
+// Kept in this browser only: the repository and the site's code are public.
+const BOOKING_LINK_KEY = 'inbox-booking-link';
 
 function fmt(ts: string) {
   return new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -72,9 +48,27 @@ export default function InquiryInbox() {
   const [filter, setFilter] = useState<string>('open');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [template, setTemplate] = useState<TemplateKey>('good_fit');
+  const [bookingLink, setBookingLink] = useState('');
   const [notesDraft, setNotesDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    try {
+      setBookingLink(localStorage.getItem(BOOKING_LINK_KEY) ?? '');
+    } catch {
+      /* storage blocked: the link has to be entered each time */
+    }
+  }, []);
+
+  const saveBookingLink = (link: string) => {
+    setBookingLink(link);
+    try {
+      localStorage.setItem(BOOKING_LINK_KEY, link);
+    } catch {
+      /* used until the page is closed */
+    }
+  };
 
   useEffect(() => {
     if (!session) return;
@@ -123,9 +117,7 @@ export default function InquiryInbox() {
   };
 
   const reply = (q: Inquiry) => {
-    const subject = `Re: your ${projectPhrase(q.project_type)}`;
-    const body = TEMPLATES[template].body(q);
-    window.location.href = `mailto:${encodeURIComponent(q.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = replyMailto(q, template, bookingLink);
     if (q.status === 'new') {
       patch(q.id, { status: 'replied', replied_at: new Date().toISOString() });
     }
@@ -137,6 +129,7 @@ export default function InquiryInbox() {
     return <p className="text-ink-muted">This account isn't authorized to view inquiries.</p>;
   }
 
+  const linkInvalid = bookingLink !== '' && !isBookingLink(bookingLink);
   const newCount = items.filter((i) => i.status === 'new').length;
 
   return (
@@ -205,11 +198,11 @@ export default function InquiryInbox() {
                 </dl>
 
                 <div>
-                  <h3 className="mb-1 font-semibold">Problem</h3>
+                  <h2 className="mb-1 font-semibold">Problem</h2>
                   <p className="whitespace-pre-wrap">{selected.problem}</p>
                 </div>
                 <div>
-                  <h3 className="mb-1 font-semibold">Desired outcome</h3>
+                  <h2 className="mb-1 font-semibold">Desired outcome</h2>
                   <p className="whitespace-pre-wrap">{selected.outcome}</p>
                 </div>
 
@@ -241,6 +234,27 @@ export default function InquiryInbox() {
                     ))}
                   </select>
                 </div>
+
+                {template === 'good_fit' && (
+                  <div>
+                    <label htmlFor="booking-link" className="mb-1 block font-semibold">Booking link</label>
+                    <input
+                      id="booking-link"
+                      type="url"
+                      value={bookingLink}
+                      onChange={(e) => saveBookingLink(e.target.value.trim())}
+                      placeholder="https://calendar.app.google/…"
+                      aria-describedby="booking-link-hint"
+                      aria-invalid={linkInvalid || undefined}
+                      className="field w-full"
+                    />
+                    <p id="booking-link-hint" className={'mt-1 text-xs ' + (linkInvalid ? 'text-danger' : 'text-ink-muted')}>
+                      {linkInvalid
+                        ? 'This needs to be a full https:// link. Until then, the reply asks for times instead.'
+                        : 'Added to "Good fit" replies. Leave it empty to ask for times instead. Saved in this browser only.'}
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <label htmlFor="notes" className="mb-1 block font-semibold">Notes</label>
