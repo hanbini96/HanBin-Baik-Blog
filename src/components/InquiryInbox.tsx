@@ -32,11 +32,13 @@ interface Inquiry {
   created_at: string;
 }
 
+const projectPhrase = (type: string) => PROJECT_TYPES.find((t) => t.value === type)?.phrase ?? 'project';
+
 const TEMPLATES = {
   good_fit: {
     label: 'Good fit → book a call',
     body: (q: Inquiry) =>
-      `Hi ${q.name},\n\nThanks for reaching out about your ${labelFor(PROJECT_TYPES, q.project_type).toLowerCase()} project. ` +
+      `Hi ${q.name},\n\nThanks for reaching out about your ${projectPhrase(q.project_type)}. ` +
       `From what you described, this is a good fit for what I do.\n\n` +
       `Could we do a 20-minute scoping call this week? Reply with a couple of times that work and I'll send an invite.\n\n` +
       `Best,\nHanBin`,
@@ -45,7 +47,7 @@ const TEMPLATES = {
     label: 'Need more info',
     body: (q: Inquiry) =>
       `Hi ${q.name},\n\nThanks for the details on your project. A few questions so I can scope it accurately:\n\n` +
-      `1. Which accounts/tools would I need access to?\n2. Roughly how many records or runs per day?\n3. Who maintains this after handoff?\n\n` +
+      `1. How do you handle this today, and which apps or accounts are involved, if any?\n2. Roughly how often does it come up, and how many people would use the result?\n3. Who would look after it once it's finished?\n\n` +
       `Best,\nHanBin`,
   },
   not_fit: {
@@ -121,7 +123,7 @@ export default function InquiryInbox() {
   };
 
   const reply = (q: Inquiry) => {
-    const subject = `Re: your ${labelFor(PROJECT_TYPES, q.project_type).toLowerCase()} project`;
+    const subject = `Re: your ${projectPhrase(q.project_type)}`;
     const body = TEMPLATES[template].body(q);
     window.location.href = `mailto:${encodeURIComponent(q.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     if (q.status === 'new') {
