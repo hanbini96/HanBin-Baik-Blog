@@ -126,7 +126,7 @@ export default function EditorPostList() {
                 </div>
                 <div className="flex gap-2 flex-shrink-0">
                   <a
-                    href={getBasePath(`/editor/${post.id}`)}
+                    href={getBasePath(`/editor/edit/?id=${post.id}`)}
                     className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded text-white text-sm font-medium transition"
                   >
                     Edit

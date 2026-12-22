@@ -16,7 +16,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "node --test \"src/**/*.test.ts\" && vitest run"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.38.0",
@@ -32,9 +32,13 @@
     "@astrojs/react": "^4.4.2",
     "@astrojs/tailwind": "^6.0.2",
     "@tailwindcss/typography": "^0.5.19",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "autoprefixer": "^10.4.22",
     "baseline-browser-mapping": "^2.8.1",
+    "jsdom": "^26.1.0",
     "postcss": "^8.4.25",
-    "tailwindcss": "^3.4.18"
+    "tailwindcss": "^3.4.18",
+    "vitest": "^3.2.7"
   }
 }
