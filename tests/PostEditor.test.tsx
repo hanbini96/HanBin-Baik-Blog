@@ -298,3 +298,17 @@ it('continues a list on Enter, but not while a character is being composed', asy
   fireEvent.keyDown(content(), { key: 'Enter' });
   expect(content().value).toBe('- 한\n- ');
 });
+
+it('finds an option in the guide and inserts it', async () => {
+  await openPost({ content: 'one' });
+  content().setSelectionRange(0, 3);
+  fireEvent.click(screen.getByText('Guide'));
+  set(screen.getByLabelText('Search markdown options'), 'highl');
+  expect(screen.queryByLabelText('Insert Table')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Insert Highlight'));
+  expect(content().value).toBe('<mark>one</mark>');
+
+  fireEvent.keyDown(screen.getByLabelText('Search markdown options'), { key: 'Escape' });
+  expect(screen.queryByLabelText('Markdown guide')).toBeNull();
+  expect(document.activeElement).toBe(screen.getByText('Guide'));
+});

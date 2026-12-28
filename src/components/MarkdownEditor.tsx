@@ -1,5 +1,6 @@
-import { useDeferredValue, useId, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import ErrorBoundary from './ErrorBoundary';
+import MarkdownGuide from './MarkdownGuide';
 import MarkdownToolbar from './MarkdownToolbar';
 import { applyTextEdit } from '../lib/applyTextEdit';
 import { commandForKey, continueList, type Selection, type TextEdit } from '../lib/markdownCommands';
@@ -11,8 +12,12 @@ interface MarkdownEditorProps {
   placeholder?: string;
 }
 
+const GUIDE_KEY = 'markdown-guide';
+
 // The textarea and the hidden copy of its text must wrap identically.
-const TEXT_BOX = 'field col-start-1 row-start-1 min-h-80 w-full min-w-0 py-3 pl-4 font-mono';
+// Without ligatures, because the font draws ~~ and ## as single symbols.
+const TEXT_BOX =
+  'field col-start-1 row-start-1 min-h-80 w-full min-w-0 py-3 pl-4 font-mono [font-variant-ligatures:none]';
 
 export default function MarkdownEditor({
   value,
@@ -20,6 +25,10 @@ export default function MarkdownEditor({
   placeholder = 'Write your post content in markdown...',
 }: MarkdownEditorProps) {
   const [showPreview, setShowPreview] = useState(true);
+  const [showGuide, setShowGuide] = useState(false);
+  const [mac, setMac] = useState(false);
+  const guideId = useId();
+  const guideButtonRef = useRef<HTMLButtonElement>(null);
   const textareaId = useId();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   // Typing stays responsive in long posts: the preview catches up when idle.
@@ -29,6 +38,27 @@ export default function MarkdownEditor({
     () => (showPreview ? renderMarkdown(deferredValue) : ''),
     [showPreview, deferredValue]
   );
+
+  useEffect(() => {
+    setMac(/Mac|iPhone|iPad/.test(navigator.platform));
+    // Open from the start where it fits beside the form, unless it was closed before.
+    if (!window.matchMedia?.('(min-width: 1280px)').matches) return;
+    try {
+      setShowGuide(localStorage.getItem(GUIDE_KEY) !== 'closed');
+    } catch {
+      setShowGuide(true); // storage blocked
+    }
+  }, []);
+
+  const toggleGuide = (open: boolean) => {
+    setShowGuide(open);
+    if (!open) guideButtonRef.current?.focus({ preventScroll: true });
+    try {
+      localStorage.setItem(GUIDE_KEY, open ? 'open' : 'closed');
+    } catch {
+      /* applies to this page only */
+    }
+  };
 
   const run = (command: (selection: Selection) => TextEdit | null) => {
     const el = textareaRef.current;
@@ -55,18 +85,30 @@ export default function MarkdownEditor({
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-title">Content</h3>
-          <button
-            type="button"
-            onClick={() => setShowPreview(!showPreview)}
-            className="btn btn-outline px-3 py-1"
-          >
-            {showPreview ? 'Hide Preview' : 'Show Preview'}
-          </button>
+          <div className="flex gap-2">
+            <button
+              ref={guideButtonRef}
+              type="button"
+              aria-expanded={showGuide}
+              aria-controls={showGuide ? guideId : undefined}
+              onClick={() => toggleGuide(!showGuide)}
+              className="btn btn-outline px-3 py-1"
+            >
+              Guide
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPreview(!showPreview)}
+              className="btn btn-outline px-3 py-1"
+            >
+              {showPreview ? 'Hide Preview' : 'Show Preview'}
+            </button>
+          </div>
         </div>
 
         {/* Stays in view while a long post scrolls. */}
         <div className="sticky top-0 z-10 bg-surface-raised py-2">
-          <MarkdownToolbar onCommand={(command) => run(command.run)} />
+          <MarkdownToolbar mac={mac} onCommand={(command) => run(command.run)} />
         </div>
 
         <div className={`grid grid-cols-1 gap-4 ${showPreview ? 'sm:grid-cols-2' : ''}`}>
@@ -112,6 +154,19 @@ export default function MarkdownEditor({
             </div>
           )}
         </div>
+
+        {showGuide && (
+          <MarkdownGuide
+            id={guideId}
+            mac={mac}
+            onClose={() => toggleGuide(false)}
+            onInsert={(command) => {
+              run(command.run);
+              // On a phone the sheet would hide the text that was just inserted.
+              if (window.matchMedia?.('(max-width: 639px)').matches) setShowGuide(false);
+            }}
+          />
+        )}
       </div>
     </ErrorBoundary>
   );
