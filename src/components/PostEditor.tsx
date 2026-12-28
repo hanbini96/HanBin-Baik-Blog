@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/useAuth';
 import { getBasePath } from '../lib/useBasePath';
 import { generateSlug } from '../lib/slug';
+import { rebuildSite } from '../lib/siteRebuild';
 import MarkdownEditor from './MarkdownEditor';
 import ErrorBoundary from './ErrorBoundary';
 
@@ -185,15 +186,11 @@ export default function PostEditor({ mode }: PostEditorProps) {
       setSlugLocked(true);
 
       if (publish) {
-        setSuccess(
-          `${saved.published ? 'Post updated.' : 'Post published.'} Your site shows it after its next scheduled rebuild, which can take a few hours.`
-        );
+        setSuccess(`${saved.published ? 'Post updated.' : 'Post published.'} ${await rebuildSite()}`);
+      } else if (saved.published) {
+        setSuccess(`Post unpublished and kept as a draft. ${await rebuildSite()}`);
       } else {
-        setSuccess(
-          saved.published
-            ? 'Post unpublished and kept as a draft. Its page goes away after the next site rebuild.'
-            : 'Draft saved.'
-        );
+        setSuccess('Draft saved.');
       }
     } catch (err) {
       const code = (err as { code?: string })?.code;

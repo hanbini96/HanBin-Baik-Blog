@@ -11,20 +11,23 @@ const db = vi.hoisted(() => ({
   rows: [] as Row[],
   nextId: 1,
   emitAuth: (_session: unknown) => {},
+  rebuilds: 0,
+  rebuildWorks: true,
 }));
 
 vi.mock('../src/lib/supabase', () => {
   const session = () => ({ user: { id: 'me', email: 'me@example.com' } });
 
   const query = () => {
-    let op: 'select' | 'insert' | 'update' = 'select';
+    let op: 'select' | 'insert' | 'update' | 'delete' = 'select';
     let values: Row = {};
     const filters: [string, unknown][] = [];
 
     const run = () => {
       const matches = db.rows.filter((r) => filters.every(([k, v]) => r[k] === v));
       const id = op === 'update' ? matches[0]?.id : undefined;
-      if (op !== 'select' && db.rows.some((r) => r.slug === values.slug && r.id !== id)) {
+      if (op === 'delete') db.rows = db.rows.filter((r) => !matches.includes(r));
+      if ((op === 'insert' || op === 'update') && db.rows.some((r) => r.slug === values.slug && r.id !== id)) {
         return { data: null, error: { code: '23505', message: 'duplicate key value' } };
       }
       if (op === 'insert') {
@@ -41,6 +44,7 @@ vi.mock('../src/lib/supabase', () => {
       order: () => q,
       insert: ([v]: Row[]) => ((op = 'insert'), (values = v), q),
       update: (v: Row) => ((op = 'update'), (values = v), q),
+      delete: () => ((op = 'delete'), q),
       eq: (k: string, v: unknown) => (filters.push([k, v]), q),
       single: async () => {
         const { data, error } = run();
@@ -57,6 +61,14 @@ vi.mock('../src/lib/supabase', () => {
   return {
     supabase: {
       from: query,
+      functions: {
+        invoke: async () => {
+          db.rebuilds++;
+          return db.rebuildWorks
+            ? { data: { ok: true }, error: null }
+            : { data: null, error: new Error('refused') };
+        },
+      },
       auth: {
         getSession: async () => ({ data: { session: session() } }),
         onAuthStateChange: (cb: any) => {
@@ -93,6 +105,8 @@ const draft = (over: Row = {}): Row => ({
 
 beforeEach(() => {
   db.rows = [];
+  db.rebuilds = 0;
+  db.rebuildWorks = true;
   window.history.replaceState(null, '', '/editor/new/');
 });
 afterEach(cleanup);
@@ -311,4 +325,41 @@ it('finds an option in the guide and inserts it', async () => {
   fireEvent.keyDown(screen.getByLabelText('Search markdown options'), { key: 'Escape' });
   expect(screen.queryByLabelText('Markdown guide')).toBeNull();
   expect(document.activeElement).toBe(screen.getByText('Guide'));
+});
+
+it('rebuilds the site when a published post changes, but not for drafts', async () => {
+  await openPost();
+  set(content(), 'Draft text');
+  await saveDraft();
+  await screen.findByText('Draft saved.');
+  expect(db.rebuilds).toBe(0);
+
+  fireEvent.click(screen.getByText('Publish'));
+  await screen.findByText(/^Post published\. Your site is rebuilding/);
+  expect(db.rebuilds).toBe(1);
+  fireEvent.click(screen.getByText('Unpublish'));
+  await screen.findByText(/^Post unpublished .* Your site is rebuilding/);
+  expect(db.rebuilds).toBe(2);
+});
+
+it('still saves the post when the rebuild cannot start', async () => {
+  db.rebuildWorks = false;
+  await openPost();
+  fireEvent.click(screen.getByText('Publish'));
+  await screen.findByText(/^Post published\. A rebuild could not be started/);
+  expect(db.rows[0].published).toBe(true);
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('rebuilds the site when a published post is deleted', async () => {
+  vi.stubGlobal('confirm', () => true);
+  db.rows = [draft({ published: true }), draft({ id: 'draft-2', slug: 'other', title: 'Other' })];
+  render(<EditorPostList />);
+  fireEvent.click((await screen.findAllByText('Delete'))[1]);
+  await waitFor(() => expect(db.rows).toHaveLength(1));
+  expect(db.rebuilds).toBe(0);
+  fireEvent.click(await screen.findByText('Delete'));
+  await screen.findByText(/^Post deleted\. Your site is rebuilding/);
+  expect(db.rebuilds).toBe(1);
+  vi.unstubAllGlobals();
 });

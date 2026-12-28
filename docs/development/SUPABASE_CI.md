@@ -21,6 +21,7 @@ works for everyone and can never write to production.
 | `TURNSTILE_SECRET` | Cloudflare Turnstile secret (synced to Edge Function secrets on deploy) |
 | `GMAIL_RELAY_URL` | Apps Script relay web app `/exec` URL (optional; unset = no emails) |
 | `GMAIL_RELAY_SECRET` | Shared secret; must equal `RELAY_SECRET` in the script's properties |
+| `SITE_REBUILD_TOKEN` | Lets publishing start a site build, see below (optional; unset = scheduled builds only) |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `TURNSTILE_SITE_KEY` | Public values used by the Pages build |
 
 Apps Script deploy secrets (`CLASPRC_JSON`, `APPS_SCRIPT_ID`, `APPS_SCRIPT_DEPLOYMENT_ID`) are documented in `docs/development/APPS_SCRIPT_RELAY.md`.
@@ -30,6 +31,21 @@ Apps Script deploy secrets (`CLASPRC_JSON`, `APPS_SCRIPT_ID`, `APPS_SCRIPT_DEPLO
 Why the pooler: `db.<ref>.supabase.co` is IPv6-only unless you buy the IPv4
 add-on, and GitHub-hosted runners only have IPv4. The shared pooler is IPv4 on
 every plan.
+
+## Rebuild on publish
+
+The site is static, so a post gets its page only when the Pages workflow runs.
+When a published post is saved, unpublished or deleted, the editor calls the
+`rebuild-site` Edge Function. It asks the database whether the caller is an
+owner, then starts the workflow. The GitHub token never reaches the browser.
+
+1. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new):
+   only this repository, with the single permission **Actions: Read and write**.
+2. Save it as the repository secret `SITE_REBUILD_TOKEN`.
+3. Run the **Supabase DB** workflow on `main`, which copies it to the function.
+
+When the token expires, the editor says that a rebuild could not be started and
+posts wait for the schedule. Create a new token and repeat steps 2 and 3.
 
 ## Supabase settings
 
