@@ -17,25 +17,50 @@ interface Post {
   slug: string;
   content: string;
   published: boolean;
+  published_at: string | null;
 }
+
+const EMPTY_POST: Post = {
+  id: '',
+  title: '',
+  slug: '',
+  content: '',
+  published: false,
+  published_at: null,
+};
 
 export default function PostEditor({ mode }: PostEditorProps) {
   const { session } = useAuth();
   const userId = session?.user?.id;
-  const [post, setPost] = useState<Post>({
-    id: '',
-    title: '',
-    slug: '',
-    content: '',
-    published: false,
-  });
+  const [post, setPost] = useState<Post>(EMPTY_POST);
+  // What the database holds, to tell whether there are unsaved changes.
+  const [saved, setSaved] = useState<Post>(EMPTY_POST);
   const [loading, setLoading] = useState(mode === 'edit');
   const [loadFailed, setLoadFailed] = useState(false);
   // The slug follows the title until it is typed by hand or loaded with a post.
   const [slugLocked, setSlugLocked] = useState(mode === 'edit');
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<'draft' | 'publish' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const dirty =
+    post.title !== saved.title || post.slug !== saved.slug || post.content !== saved.content;
+
+  // The browser asks before a reload, a closed tab or a link throws away edits.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = ''; // Older Safari and Chrome only ask when this is set.
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const edit = (changes: Partial<Post>) => {
+    setSuccess(null);
+    setPost((prev) => ({ ...prev, ...changes }));
+  };
 
   // Keyed on the user id, not the session: Supabase issues a new session object
   // on every token refresh, and reloading then would discard unsaved edits.
@@ -60,8 +85,10 @@ export default function PostEditor({ mode }: PostEditorProps) {
 
         if (fetchError) throw fetchError;
         setPost(data);
+        setSaved(data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load post');
+        const { code, message } = err as { code?: string; message?: string };
+        setError(code === 'PGRST116' ? 'Post not found' : message || 'Failed to load post');
         setLoadFailed(true);
       } finally {
         setLoading(false);
@@ -73,85 +100,116 @@ export default function PostEditor({ mode }: PostEditorProps) {
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const title = e.target.value;
-    setPost((prev) => ({
-      ...prev,
-      title,
-      slug: slugLocked ? prev.slug : generateSlug(title),
-    }));
+    edit(slugLocked ? { title } : { title, slug: generateSlug(title) });
   };
 
   const handleSlugChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const slug = e.target.value;
     // Clearing the field hands the slug back to the title.
     setSlugLocked(slug !== '');
-    setPost((prev) => ({ ...prev, slug }));
+    edit({ slug });
   };
 
-  const handleSave = async (publish: boolean = false) => {
-    if (!session || !post.title || !post.slug || !post.content) {
-      setError('Please fill in all required fields');
+  // A slug with a slash or space makes the site build fail, so clean up what was
+  // typed. A slug that is already saved stays as it is, because it is a live URL.
+  const cleanSlug = () => (post.slug === saved.slug ? post.slug : generateSlug(post.slug));
+
+  const handleSave = async (publish: boolean) => {
+    const slug = cleanSlug();
+    const missing = [
+      !post.title.trim() && 'a title',
+      !slug && 'a slug (letters a-z and numbers)',
+      !post.content.trim() && 'some content',
+    ].filter(Boolean);
+
+    setSuccess(null);
+    if (!session) {
+      setError('You are signed out. Sign in again to save.');
+      return;
+    }
+    if (missing.length > 0) {
+      setError(`Before saving, add ${missing.join(', ')}.`);
       return;
     }
 
-    setSaving(true);
+    setSaving(publish ? 'publish' : 'draft');
     setError(null);
-    setSuccess(false);
+
+    const values = {
+      title: post.title,
+      slug,
+      content: post.content,
+      published: publish,
+      // Updating a published post keeps its original date.
+      published_at: publish
+        ? (saved.published && saved.published_at) || new Date().toISOString()
+        : null,
+    };
 
     try {
-      if (post.id) {
-        // Update existing post
+      let id = post.id;
+      if (id) {
+        // Reading the row back catches an update that matched nothing, which
+        // Supabase does not report as an error.
         const { error: updateError } = await supabase
           .from('posts')
-          .update({
-            title: post.title,
-            slug: post.slug,
-            content: post.content,
-            published: publish,
-            published_at: publish ? new Date().toISOString() : null,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', post.id);
+          .update({ ...values, updated_at: new Date().toISOString() })
+          .eq('id', id)
+          .select('id')
+          .single();
 
         if (updateError) throw updateError;
       } else {
-        // Create new post
         const { data: created, error: createError } = await supabase
           .from('posts')
-          .insert([
-            {
-              title: post.title,
-              slug: post.slug,
-              content: post.content,
-              published: publish,
-              published_at: publish ? new Date().toISOString() : null,
-              author_id: userId,
-            },
-          ])
+          .insert([{ ...values, author_id: userId }])
           .select('id')
           .single();
 
         if (createError) throw createError;
 
         // Later saves, and a page reload, must edit this row rather than add another.
-        setPost((prev) => ({ ...prev, id: created.id }));
-        window.history.replaceState(null, '', getBasePath(`/editor/edit/?id=${created.id}`));
+        id = created.id;
+        window.history.replaceState(null, '', getBasePath(`/editor/edit/?id=${id}`));
       }
 
-      setSuccess(true);
+      // Only what was sent is saved: text typed during the request stays unsaved.
+      setSaved({ ...values, id });
+      setPost((prev) => ({
+        ...prev,
+        id,
+        slug: prev.slug === post.slug ? slug : prev.slug,
+        published: values.published,
+        published_at: values.published_at,
+      }));
+      setSlugLocked(true);
+
       if (publish) {
-        setTimeout(() => {
-          window.location.href = getBasePath('/editor');
-        }, 1500);
+        setSuccess(
+          `${saved.published ? 'Post updated.' : 'Post published.'} Your site shows it after its next scheduled rebuild, which can take a few hours.`
+        );
+      } else {
+        setSuccess(
+          saved.published
+            ? 'Post unpublished and kept as a draft. Its page goes away after the next site rebuild.'
+            : 'Draft saved.'
+        );
       }
     } catch (err) {
-      // 23505 is Postgres' unique violation; slug is the only unique field we send.
-      if ((err as { code?: string })?.code === '23505') {
+      const code = (err as { code?: string })?.code;
+      if (code === '23505') {
+        // Postgres' unique violation; slug is the only unique field we send.
         setError('Another post already uses this slug. Choose a different one.');
+      } else if (code === 'PGRST116') {
+        setError(
+          'Nothing was saved. This post may have been deleted, or your account cannot edit it. Copy your text before leaving.'
+        );
       } else {
-        setError(err instanceof Error ? err.message : 'Failed to save post');
+        // Supabase errors are plain objects in some versions, not Error instances.
+        setError((err as { message?: string })?.message || 'Failed to save post');
       }
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
@@ -178,26 +236,21 @@ export default function PostEditor({ mode }: PostEditorProps) {
           </a>
         </div>
 
-      {error && (
-        <div className="alert border-danger text-danger">
+      {loadFailed && (
+        <div role="alert" className="alert border-danger text-danger">
           {error}
         </div>
       )}
 
-      {success && (
-        <div className="alert border-success text-success">
-          Post saved successfully!
-        </div>
-      )}
-
       {!loadFailed && (
-      <div className="card p-6 space-y-6">
+      <div className="card p-4 space-y-6 sm:p-6">
         {/* Title */}
         <div>
-          <label className="block text-sm font-medium mb-2">
+          <label htmlFor="post-title" className="block text-sm font-medium mb-2">
             Title *
           </label>
           <input
+            id="post-title"
             type="text"
             value={post.title}
             onChange={handleTitleChange}
@@ -208,13 +261,15 @@ export default function PostEditor({ mode }: PostEditorProps) {
 
         {/* Slug */}
         <div>
-          <label className="block text-sm font-medium mb-2">
+          <label htmlFor="post-slug" className="block text-sm font-medium mb-2">
             Slug *
           </label>
           <input
+            id="post-slug"
             type="text"
             value={post.slug}
             onChange={handleSlugChange}
+            onBlur={() => setPost((prev) => ({ ...prev, slug: cleanSlug() }))}
             placeholder="post-slug"
             className="field w-full"
           />
@@ -226,25 +281,40 @@ export default function PostEditor({ mode }: PostEditorProps) {
         {/* Markdown Editor */}
         <MarkdownEditor
           value={post.content}
-          onChange={(content) => setPost((prev) => ({ ...prev, content }))}
+          onChange={(content) => edit({ content })}
         />
 
-        {/* Buttons */}
-        <div className="flex gap-4 pt-6 border-t">
-          <button
-            onClick={() => handleSave(false)}
-            disabled={saving}
-            className="btn btn-outline px-6"
-          >
-            {saving ? 'Saving...' : 'Save as Draft'}
-          </button>
-          <button
-            onClick={() => handleSave(true)}
-            disabled={saving}
-            className="btn btn-primary px-6"
-          >
-            {saving ? 'Publishing...' : 'Publish'}
-          </button>
+        {/* Next to the buttons, because the top of a long post is out of view. */}
+        <div className="space-y-4 border-t pt-6">
+          {error && (
+            <div role="alert" className="alert border-danger text-danger">
+              {error}
+            </div>
+          )}
+          {success && (
+            <div role="status" className="alert border-success text-success">
+              {success}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => handleSave(false)}
+              disabled={saving !== null}
+              className="btn btn-outline px-6"
+            >
+              {saving === 'draft' ? 'Saving...' : saved.published ? 'Unpublish' : 'Save as Draft'}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSave(true)}
+              disabled={saving !== null}
+              className="btn btn-primary px-6"
+            >
+              {saving === 'publish' ? 'Saving...' : saved.published ? 'Update Post' : 'Publish'}
+            </button>
+            {dirty && <span className="text-sm text-ink-muted">Unsaved changes</span>}
+          </div>
         </div>
       </div>
       )}

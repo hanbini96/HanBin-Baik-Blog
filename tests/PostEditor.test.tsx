@@ -47,7 +47,7 @@ vi.mock('../src/lib/supabase', () => {
         if (error) return { data: null, error };
         return data?.length === 1
           ? { data: data[0], error: null }
-          : { data: null, error: new Error('Post not found') };
+          : { data: null, error: { code: 'PGRST116', message: 'Cannot coerce the result' } };
       },
       then: (resolve: any, reject: any) => Promise.resolve(run()).then(resolve, reject),
     };
@@ -121,7 +121,7 @@ it('saves a new post twice without inserting it again', async () => {
   type(title(), 'Hello world');
   set(content(), 'First');
   await saveDraft();
-  await screen.findByText('Post saved successfully!');
+  await screen.findByText('Draft saved.');
 
   set(content(), 'Second');
   await saveDraft();
@@ -181,4 +181,98 @@ it('shows no form when the post cannot be loaded', async () => {
   render(<PostEditor mode="edit" />);
   await screen.findByText('Post not found');
   expect(screen.queryByText('Save as Draft')).toBeNull();
+});
+
+const openPost = async (over: Row = {}) => {
+  db.rows = [draft(over)];
+  window.history.replaceState(null, '', '/editor/edit/?id=draft-1');
+  render(<PostEditor mode="edit" />);
+  await screen.findByPlaceholderText('Post title');
+};
+const leavingAsks = () => {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
+it('updates a published post without unpublishing it or changing its date', async () => {
+  await openPost({ published: true, published_at: '2026-01-05T00:00:00Z' });
+  expect(screen.queryByText('Save as Draft')).toBeNull();
+  set(content(), 'Typo fixed');
+  fireEvent.click(screen.getByText('Update Post'));
+  await screen.findByText(/^Post updated\./);
+  expect(db.rows[0]).toMatchObject({
+    content: 'Typo fixed',
+    published: true,
+    published_at: '2026-01-05T00:00:00Z',
+  });
+});
+
+it('publishes a draft, then offers to unpublish it', async () => {
+  await openPost();
+  fireEvent.click(screen.getByText('Publish'));
+  await screen.findByText(/^Post published\./);
+  expect(db.rows[0].published).toBe(true);
+  expect(db.rows[0].published_at).toBeTruthy();
+
+  fireEvent.click(screen.getByText('Unpublish'));
+  await screen.findByText(/^Post unpublished/);
+  expect(db.rows[0]).toMatchObject({ published: false, published_at: null });
+});
+
+it('reports an update that saved nothing', async () => {
+  await openPost();
+  db.rows = [];
+  set(content(), 'Lost?');
+  await saveDraft();
+  await screen.findByText(/^Nothing was saved/);
+  expect(leavingAsks()).toBe(true);
+});
+
+it('asks before leaving only while there are unsaved changes', async () => {
+  await openPost();
+  expect(leavingAsks()).toBe(false);
+  set(content(), 'New text');
+  expect(leavingAsks()).toBe(true);
+  await saveDraft();
+  await screen.findByText('Draft saved.');
+  expect(leavingAsks()).toBe(false);
+
+  set(content(), 'More');
+  expect(screen.queryByText('Draft saved.')).toBeNull();
+});
+
+it('cleans up a typed slug that would break the site build', async () => {
+  await renderNew();
+  type(title(), 'Post');
+  set(content(), 'Body');
+  set(slug(), 'Café Notes/1');
+  await saveDraft();
+  await screen.findByText('Draft saved.');
+  expect(db.rows[0].slug).toBe('cafe-notes1');
+  expect(slug().value).toBe('cafe-notes1');
+});
+
+it('leaves the slug of a saved post alone', async () => {
+  await openPost({ slug: 'Old_Style' });
+  fireEvent.blur(slug());
+  set(content(), 'Changed');
+  await saveDraft();
+  await screen.findByText('Draft saved.');
+  expect(db.rows[0].slug).toBe('Old_Style');
+});
+
+it('says which fields are missing', async () => {
+  await renderNew();
+  set(title(), '안녕하세요');
+  set(content(), 'Body');
+  await saveDraft();
+  await screen.findByText('Before saving, add a slug (letters a-z and numbers).');
+});
+
+it('previews posts with the renderer of the published page', async () => {
+  await openPost({ content: '<details><summary>More</summary>Text</details><script>x</script>' });
+  const preview = await screen.findByTestId('preview');
+  expect(preview.querySelector('details summary')?.textContent).toBe('More');
+  expect(preview.querySelector('script')).toBeNull();
 });

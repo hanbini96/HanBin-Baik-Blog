@@ -33,7 +33,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
     frame.tag === 'input' && !(frame.attribs.type === 'checkbox' && 'disabled' in frame.attribs),
 };
 
-/** Render a post's markdown to HTML that is safe to pass to `set:html`. */
+/** Render a post's markdown to HTML that is safe to insert into a page. The editor preview uses it too. */
 export function renderMarkdown(markdown: string | null | undefined): string {
   if (!markdown) return '';
   return sanitizeHtml(marked.parse(markdown, { async: false }) as string, OPTIONS);

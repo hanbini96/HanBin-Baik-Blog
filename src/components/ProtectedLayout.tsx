@@ -13,13 +13,17 @@ export default function ProtectedLayout({ children }: ProtectedLayoutProps) {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   const handleLogin = async () => {
+    setLoginError(null);
     const { error } = await supabase.auth.signInWithOtp({
       email: loginEmail,
       options: { emailRedirectTo: authRedirectUrl() },
     });
-    if (!error) {
+    if (error) {
+      setLoginError(error.message || 'Could not send the link. Please try again.');
+    } else {
       setSent(true);
     }
   };
@@ -65,6 +69,11 @@ export default function ProtectedLayout({ children }: ProtectedLayoutProps) {
               >
                 Send Magic Link
               </button>
+              {loginError && (
+                <p role="alert" className="text-sm text-danger">
+                  {loginError}
+                </p>
+              )}
             </div>
           )}
         </div>
