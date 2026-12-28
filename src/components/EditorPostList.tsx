@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/useAuth';
 import { getBasePath } from '../lib/useBasePath';
+import { rebuildSite } from '../lib/siteRebuild';
 import ErrorBoundary from './ErrorBoundary';
 
 interface Post {
@@ -18,6 +19,7 @@ export default function EditorPostList() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!session) return;
@@ -42,8 +44,11 @@ export default function EditorPostList() {
     fetchPosts();
   }, [session]);
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async ({ id, published }: Post) => {
     if (!confirm('Are you sure you want to delete this post?')) return;
+
+    setError(null);
+    setNotice(null);
 
     try {
       const { error: deleteError } = await supabase
@@ -53,7 +58,8 @@ export default function EditorPostList() {
 
       if (deleteError) throw deleteError;
 
-      setPosts(posts.filter((p) => p.id !== id));
+      setPosts((prev) => prev.filter((p) => p.id !== id));
+      if (published) setNotice(`Post deleted. ${await rebuildSite()}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete post');
     }
@@ -83,6 +89,12 @@ export default function EditorPostList() {
       {error && (
         <div className="alert border-danger text-danger">
           {error}
+        </div>
+      )}
+
+      {notice && (
+        <div role="status" className="alert border-success text-success">
+          {notice}
         </div>
       )}
 
@@ -132,7 +144,7 @@ export default function EditorPostList() {
                     Edit
                   </a>
                   <button
-                    onClick={() => handleDelete(post.id)}
+                    onClick={() => handleDelete(post)}
                     className="btn btn-danger"
                   >
                     Delete

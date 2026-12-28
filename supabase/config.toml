@@ -387,6 +387,11 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# The function has the database check the caller itself. The gateway's own check
+# is off because it rejects logins signed with Supabase's newer signing keys.
+[functions.rebuild-site]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

@@ -144,9 +144,10 @@ jobs:
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           GMAIL_RELAY_URL: ${{ secrets.GMAIL_RELAY_URL }}
           GMAIL_RELAY_SECRET: ${{ secrets.GMAIL_RELAY_SECRET }}
+          SITE_REBUILD_TOKEN: ${{ secrets.SITE_REBUILD_TOKEN }}
         run: |
           args=("ALLOWED_ORIGINS=https://hanbinbaik.dev,https://www.hanbinbaik.dev,https://hanbini96.github.io")
-          for name in TURNSTILE_SECRET GMAIL_RELAY_URL GMAIL_RELAY_SECRET; do
+          for name in TURNSTILE_SECRET GMAIL_RELAY_URL GMAIL_RELAY_SECRET SITE_REBUILD_TOKEN; do
             if [ -n "${!name}" ]; then
               args+=("$name=${!name}")
             else
