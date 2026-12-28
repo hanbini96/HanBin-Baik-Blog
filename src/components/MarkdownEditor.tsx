@@ -1,5 +1,8 @@
-import { useDeferredValue, useId, useMemo, useState } from 'react';
+import { useDeferredValue, useId, useMemo, useRef, useState } from 'react';
 import ErrorBoundary from './ErrorBoundary';
+import MarkdownToolbar from './MarkdownToolbar';
+import { applyTextEdit } from '../lib/applyTextEdit';
+import { commandForKey, continueList, type Selection, type TextEdit } from '../lib/markdownCommands';
 import { renderMarkdown } from '../lib/renderMarkdown';
 
 interface MarkdownEditorProps {
@@ -18,6 +21,7 @@ export default function MarkdownEditor({
 }: MarkdownEditorProps) {
   const [showPreview, setShowPreview] = useState(true);
   const textareaId = useId();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   // Typing stays responsive in long posts: the preview catches up when idle.
   const deferredValue = useDeferredValue(value);
   // The same renderer as the published page, so the preview shows what readers get.
@@ -25,6 +29,26 @@ export default function MarkdownEditor({
     () => (showPreview ? renderMarkdown(deferredValue) : ''),
     [showPreview, deferredValue]
   );
+
+  const run = (command: (selection: Selection) => TextEdit | null) => {
+    const el = textareaRef.current;
+    if (!el) return false;
+    const edit = command({ value: el.value, start: el.selectionStart, end: el.selectionEnd });
+    if (edit) applyTextEdit(el, edit);
+    return edit !== null;
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Enter also confirms a character in Korean, Japanese and Chinese keyboards.
+    if (e.nativeEvent.isComposing) return;
+    const command = commandForKey(e.nativeEvent);
+    if (command) {
+      e.preventDefault();
+      run(command.run);
+    } else if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (run(continueList)) e.preventDefault();
+    }
+  };
 
   return (
     <ErrorBoundary>
@@ -38,6 +62,11 @@ export default function MarkdownEditor({
           >
             {showPreview ? 'Hide Preview' : 'Show Preview'}
           </button>
+        </div>
+
+        {/* Stays in view while a long post scrolls. */}
+        <div className="sticky top-0 z-10 bg-surface-raised py-2">
+          <MarkdownToolbar onCommand={(command) => run(command.run)} />
         </div>
 
         <div className={`grid grid-cols-1 gap-4 ${showPreview ? 'sm:grid-cols-2' : ''}`}>
@@ -55,9 +84,11 @@ export default function MarkdownEditor({
                 {`${value}\n `}
               </div>
               <textarea
+                ref={textareaRef}
                 id={textareaId}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
+                onKeyDown={handleKeyDown}
                 placeholder={placeholder}
                 className={`${TEXT_BOX} resize-none overflow-hidden pr-4`}
               />

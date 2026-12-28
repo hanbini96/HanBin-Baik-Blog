@@ -84,7 +84,7 @@ export default function ProtectedLayout({ children }: ProtectedLayoutProps) {
   return (
     <ErrorBoundary>
       <div>
-        <div className="sticky top-0 z-10 border-b bg-surface">
+        <div className="border-b">
           <div className="flex flex-wrap items-center justify-between gap-2 py-4">
             <h1 className="text-title">Editor</h1>
             <div className="flex items-center gap-4">

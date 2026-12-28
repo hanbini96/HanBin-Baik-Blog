@@ -276,3 +276,25 @@ it('previews posts with the renderer of the published page', async () => {
   expect(preview.querySelector('details summary')?.textContent).toBe('More');
   expect(preview.querySelector('script')).toBeNull();
 });
+
+it('formats the selection from the toolbar and with a shortcut', async () => {
+  await openPost({ content: 'one two' });
+  content().setSelectionRange(4, 7);
+  fireEvent.click(screen.getByLabelText('Bold'));
+  expect(content().value).toBe('one **two**');
+  expect((await screen.findByTestId('preview')).querySelector('strong')?.textContent).toBe('two');
+
+  content().setSelectionRange(0, 3);
+  fireEvent.keyDown(content(), { key: 'i', code: 'KeyI', ctrlKey: true });
+  expect(content().value).toBe('_one_ **two**');
+  expect(leavingAsks()).toBe(true);
+});
+
+it('continues a list on Enter, but not while a character is being composed', async () => {
+  await openPost({ content: '- 한' });
+  content().setSelectionRange(3, 3);
+  fireEvent.keyDown(content(), { key: 'Enter', isComposing: true });
+  expect(content().value).toBe('- 한');
+  fireEvent.keyDown(content(), { key: 'Enter' });
+  expect(content().value).toBe('- 한\n- ');
+});
