@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
 import { COMMAND_GROUPS, shortcutLabel, type MarkdownCommand } from '../lib/markdownCommands';
 
 interface MarkdownToolbarProps {
+  mac: boolean;
   onCommand: (command: MarkdownCommand) => void;
 }
 
@@ -26,10 +26,7 @@ const LETTERS: Record<string, [text: string, className: string]> = {
   italic: ['I', 'text-base font-serif italic'],
 };
 
-export default function MarkdownToolbar({ onCommand }: MarkdownToolbarProps) {
-  const [mac, setMac] = useState(false);
-  useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
-
+export default function MarkdownToolbar({ mac, onCommand }: MarkdownToolbarProps) {
   return (
     <div
       role="group"

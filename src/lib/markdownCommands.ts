@@ -26,36 +26,41 @@ export interface MarkdownCommand {
   run: (selection: Selection) => TextEdit;
 }
 
-/** Put `marker` around the selection, or take it away when it is already there. */
-const wrap =
-  (marker: string, placeholder: string) =>
+/** Put markers around the selection, or take them away when they are already there. */
+export const wrapSelection =
+  (open: string, placeholder: string, close = open) =>
   ({ value, start, end }: Selection): TextEdit => {
     // Markdown ignores a marker that has a space on its inner side.
     while (start < end && /\s/.test(value[start])) start++;
     while (end > start && /\s/.test(value[end - 1])) end--;
     const selected = value.slice(start, end);
-    const n = marker.length;
 
-    if (value.slice(start - n, start) === marker && value.slice(end, end + n) === marker && start >= n) {
+    if (value.slice(0, start).endsWith(open) && value.slice(end).startsWith(close)) {
+      const from = start - open.length;
       return {
-        from: start - n,
-        to: end + n,
+        from,
+        to: end + close.length,
         text: selected,
-        selectStart: start - n,
-        selectEnd: end - n,
+        selectStart: from,
+        selectEnd: from + selected.length,
       };
     }
-    if (selected.length > 2 * n && selected.startsWith(marker) && selected.endsWith(marker)) {
-      const text = selected.slice(n, -n);
+    if (
+      selected.length > open.length + close.length &&
+      selected.startsWith(open) &&
+      selected.endsWith(close)
+    ) {
+      const text = selected.slice(open.length, -close.length);
       return { from: start, to: end, text, selectStart: start, selectEnd: start + text.length };
     }
     const text = selected || placeholder;
+    const selectStart = start + open.length;
     return {
       from: start,
       to: end,
-      text: marker + text + marker,
-      selectStart: start + n,
-      selectEnd: start + n + text.length,
+      text: open + text + close,
+      selectStart,
+      selectEnd: selectStart + text.length,
     };
   };
 
@@ -96,7 +101,7 @@ const heading = (level: number) =>
   prefixLines(() => `${'#'.repeat(level)} `, new RegExp(`^(\\s*)#{${level}} `), LIST_OR_HEADING);
 
 /** Replace the selection with a block that has blank lines around it. */
-function block(
+export function insertBlock(
   { value, start, end }: Selection,
   text: string,
   selectFrom: number,
@@ -149,17 +154,17 @@ function codeBlock(selection: Selection): TextEdit {
   // The fence must be longer than any run of backticks inside it.
   const longest = Math.max(2, ...(code.match(/`+/g) ?? []).map((run) => run.length));
   const fence = '`'.repeat(longest + 1);
-  return block(selection, `${fence}\n${code}\n${fence}`, fence.length + 1, code.length);
+  return insertBlock(selection, `${fence}\n${code}\n${fence}`, fence.length + 1, code.length);
 }
 
 function table(selection: Selection): TextEdit {
   // Insert after the selection rather than over it.
   const at = { ...selection, start: selection.end };
-  return block(at, '| Column 1 | Column 2 |\n| --- | --- |\n| Text | Text |', 2, 'Column 1'.length);
+  return insertBlock(at, '| Column 1 | Column 2 |\n| --- | --- |\n| Text | Text |', 2, 'Column 1'.length);
 }
 
 function divider(selection: Selection): TextEdit {
-  const edit = block({ ...selection, start: selection.end }, '---', 0, 0);
+  const edit = insertBlock({ ...selection, start: selection.end }, '---', 0, 0);
   const caret = edit.from + edit.text.length;
   return { ...edit, selectStart: caret, selectEnd: caret };
 }
@@ -171,10 +176,10 @@ export const COMMAND_GROUPS: MarkdownCommand[][] = [
     { id: 'heading3', label: 'Subheading', run: heading(3) },
   ],
   [
-    { id: 'bold', label: 'Bold', shortcut: { code: 'KeyB', key: 'B' }, run: wrap('**', 'bold text') },
-    { id: 'italic', label: 'Italic', shortcut: { code: 'KeyI', key: 'I' }, run: wrap('_', 'italic text') },
-    { id: 'strike', label: 'Strikethrough', run: wrap('~~', 'crossed out') },
-    { id: 'code', label: 'Inline code', shortcut: { code: 'KeyE', key: 'E' }, run: wrap('`', 'code') },
+    { id: 'bold', label: 'Bold', shortcut: { code: 'KeyB', key: 'B' }, run: wrapSelection('**', 'bold text') },
+    { id: 'italic', label: 'Italic', shortcut: { code: 'KeyI', key: 'I' }, run: wrapSelection('_', 'italic text') },
+    { id: 'strike', label: 'Strikethrough', run: wrapSelection('~~', 'crossed out') },
+    { id: 'code', label: 'Inline code', shortcut: { code: 'KeyE', key: 'E' }, run: wrapSelection('`', 'code') },
   ],
   [
     { id: 'link', label: 'Link', shortcut: { code: 'KeyK', key: 'K' }, run: link },
