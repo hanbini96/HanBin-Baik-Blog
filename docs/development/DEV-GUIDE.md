@@ -36,7 +36,7 @@
 - **React**: React 18.2.0 for interactive components
 - **Database**: Supabase PostgreSQL (free tier)
 - **Authentication**: Supabase Magic Links
-- **Markdown**: marked, react-markdown, remark-gfm
+- **Markdown**: marked, sanitize-html
 
 ### Project Structure
 ```

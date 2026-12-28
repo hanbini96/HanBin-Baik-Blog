@@ -102,8 +102,9 @@
     @apply rounded-lg border bg-surface-raised;
   }
 
+  /* 16px on phones: iOS zooms the whole page into any field with smaller text. */
   .field {
-    @apply rounded border border-ink-muted bg-surface-raised px-3 py-2 text-sm text-ink placeholder:text-ink-muted;
+    @apply rounded border border-ink-muted bg-surface-raised px-3 py-2 text-base text-ink placeholder:text-ink-muted sm:text-sm;
   }
 
   .badge {
